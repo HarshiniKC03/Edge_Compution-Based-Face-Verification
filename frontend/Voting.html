@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureVote — Biometric Authentication</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cyan: #00e5ff;
+    --pink: #ff2d78;
+    --dark: #020b18;
+    --card: rgba(0,20,40,0.82);
+    --border: rgba(0,229,255,0.25);
+  }
+ 
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+ 
+  body {
+    font-family: 'Exo 2', sans-serif;
+    background: var(--dark);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+ 
+  /* ── AUTH SCREEN ── */
+  #auth-screen {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+ 
+  #bg-img {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    filter: brightness(0.45) saturate(1.3);
+    z-index: 0;
+  }
+ 
+  .scan-lines {
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,229,255,0.03) 2px,
+      rgba(0,229,255,0.03) 4px
+    );
+    z-index: 1; pointer-events: none;
+  }
+ 
+  .grid-overlay {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.07) 1px, transparent 1px);
+    background-size: 60px 60px;
+    z-index: 1; pointer-events: none;
+  }
+ 
+  .auth-card {
+    position: relative; z-index: 10;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 48px 40px 40px;
+    width: 420px;
+    backdrop-filter: blur(18px);
+    box-shadow: 0 0 60px rgba(0,229,255,0.12), 0 0 120px rgba(0,0,0,0.6);
+    text-align: center;
+  }
+ 
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 6px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .logo-sub {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: rgba(255,255,255,0.35);
+    text-transform: uppercase;
+    margin-bottom: 32px;
+  }
+ 
+  .cam-wrapper {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    margin: 0 auto 28px;
+  }
+ 
+  #video {
+    width: 240px; height: 240px;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+    background: #000;
+  }
+ 
+  /* Corner brackets */
+  .corner { position: absolute; width: 28px; height: 28px; }
+  .corner::before, .corner::after { content:''; position:absolute; background: var(--cyan); }
+  .corner::before { width: 100%; height: 3px; top:0; left:0; }
+  .corner::after  { width: 3px; height: 100%; top:0; left:0; }
+  .corner.tr { top:-6px; right:-6px; transform: rotate(90deg); }
+  .corner.bl { bottom:-6px; left:-6px; transform: rotate(270deg); }
+  .corner.br { bottom:-6px; right:-6px; transform: rotate(180deg); }
+  .corner.tl { top:-6px; left:-6px; }
+ 
+  /* Rotating scan ring */
+  .scan-ring {
+    position: absolute; inset: -10px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    border-top-color: var(--cyan);
+    border-right-color: rgba(0,229,255,0.3);
+    animation: spin 2s linear infinite;
+  }
+  .scan-ring2 {
+    position: absolute; inset: -20px;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    border-bottom-color: var(--pink);
+    border-left-color: rgba(255,45,120,0.3);
+    animation: spin 3.5s linear infinite reverse;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+ 
+  /* Horizontal scan line */
+  .scan-bar {
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    top: 0;
+    animation: scanBar 2s ease-in-out infinite;
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--cyan);
+  }
+  @keyframes scanBar {
+    0%   { top: 10%;  opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { top: 90%; opacity: 0; }
+  }
+ 
+  .status-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 22px;
+    color: rgba(255,255,255,0.5);
+  }
+  .status-label span { color: var(--cyan); }
+ 
+  .btn-auth {
+    width: 100%;
+    padding: 15px;
+    background: transparent;
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    font-family: 'Orbitron', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+  .btn-auth::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--cyan);
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+    z-index: -1;
+  }
+  .btn-auth:hover::before { transform: translateX(0); }
+  .btn-auth:hover { color: var(--dark); }
+ 
+  .progress-bar {
+    width: 100%; height: 3px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    margin-top: 18px;
+    overflow: hidden;
+    display: none;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--pink));
+    width: 0%;
+    transition: width 0.1s;
+    box-shadow: 0 0 8px var(--cyan);
+  }
+ 
+  .error-msg {
+    color: var(--pink);
+    font-size: 12px;
+    margin-top: 14px;
+    letter-spacing: 1px;
+    display: none;
+  }
+ 
+  /* ── VOTE SCREEN ── */
+  #vote-screen {
+    display: none;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #020b18 0%, #041428 50%, #020e1f 100%);
+    padding: 40px 20px 60px;
+  }
+ 
+  .vote-header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .vote-header .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,229,255,0.08);
+    border: 1px solid var(--border);
+    padding: 6px 16px;
+    border-radius: 100px;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .badge-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--cyan);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; transform: scale(1); }
+    50% { opacity:0.4; transform: scale(0.6); }
+  }
+ 
+  .vote-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(22px,4vw,38px);
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .vote-title span { color: var(--cyan); }
+  .vote-subtitle {
+    color: rgba(255,255,255,0.4);
+    font-size: 14px;
+    letter-spacing: 2px;
+  }
+ 
+  /* Candidates grid */
+  .candidates {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 24px;
+    max-width: 1100px;
+    margin: 0 auto 48px;
+  }
+ 
+  .candidate-card {
+    background: rgba(0,20,40,0.6);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 28px 24px 24px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .candidate-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(0,229,255,0.05), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .candidate-card:hover { border-color: rgba(0,229,255,0.5); transform: translateY(-3px); }
+  .candidate-card:hover::before { opacity: 1; }
+  .candidate-card.selected {
+    border-color: var(--cyan);
+    box-shadow: 0 0 30px rgba(0,229,255,0.2), inset 0 0 30px rgba(0,229,255,0.04);
+  }
+  .candidate-card.selected::before { opacity: 1; }
+ 
+  .selected-indicator {
+    position: absolute;
+    top: 14px; right: 14px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    color: transparent;
+    transition: all 0.3s;
+  }
+  .candidate-card.selected .selected-indicator {
+    background: var(--cyan);
+    border-color: var(--cyan);
+    color: var(--dark);
+  }
+ 
+  .symbol-wrap {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px;
+    margin-bottom: 16px;
+    border: 2px solid var(--border);
+    background: rgba(0,229,255,0.04);
+    transition: all 0.3s;
+  }
+  .candidate-card.selected .symbol-wrap {
+    border-color: var(--cyan);
+    background: rgba(0,229,255,0.1);
+    box-shadow: 0 0 20px rgba(0,229,255,0.2);
+  }
+ 
+  .c-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+  }
+  .c-party {
+    font-size: 12px;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+ 
+  /* Toggle slide button */
+  .slide-vote-btn {
+    position: relative;
+    width: 100%;
+    height: 44px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 22px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    cursor: grab;
+    user-select: none;
+  }
+  .slide-vote-btn .track-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: rgba(255,255,255,0.35);
+    text-transform: uppercase;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .slide-handle {
+    position: absolute;
+    left: 4px; top: 4px;
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--cyan), #00aacc);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    box-shadow: 0 0 14px rgba(0,229,255,0.5);
+    transition: background 0.3s, box-shadow 0.3s;
+    cursor: grab;
+  }
+  .slide-vote-btn.voted .slide-handle {
+    background: linear-gradient(135deg, #00ff88, #00cc66);
+    box-shadow: 0 0 14px rgba(0,255,136,0.5);
+    left: calc(100% - 40px);
+  }
+  .slide-vote-btn.voted .track-label { opacity: 0; }
+  .slide-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    background: linear-gradient(90deg, rgba(0,229,255,0.15), transparent);
+    width: 0%;
+    border-radius: 22px;
+    pointer-events: none;
+    transition: width 0.1s;
+  }
+  .voted-check {
+    position: absolute;
+    inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: #00ff88;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  .slide-vote-btn.voted .voted-check { opacity: 1; }
+ 
+  /* Submit vote */
+  .vote-action {
+    text-align: center;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .btn-submit {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(90deg, var(--cyan) 0%, #00aacc 100%);
+    color: var(--dark);
+    border: none;
+    font-family: 'Orbitron', monospace;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.3s;
+    box-shadow: 0 0 30px rgba(0,229,255,0.3);
+    margin-bottom: 14px;
+  }
+  .btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 50px rgba(0,229,255,0.5);
+  }
+  .btn-submit:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+  .hint {
+    font-size: 12px;
+    color: rgba(255,255,255,0.25);
+    letter-spacing: 1px;
+  }
+ 
+  /* Success overlay */
+  #success-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(2,11,24,0.95);
+    z-index: 999;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .success-ring {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    border: 3px solid #00ff88;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px;
+    margin-bottom: 32px;
+    box-shadow: 0 0 60px rgba(0,255,136,0.4);
+    animation: popIn 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  @keyframes popIn {
+    from { transform: scale(0); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+  .success-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 28px;
+    font-weight: 900;
+    color: #00ff88;
+    letter-spacing: 3px;
+    margin-bottom: 10px;
+  }
+  .success-sub {
+    color: rgba(255,255,255,0.4);
+    font-size: 14px;
+    letter-spacing: 2px;
+  }
+</style>
+</head>
+<body>
+ 
+<!-- ────────────────────── AUTH SCREEN ────────────────────── -->
+<div id="auth-screen">
+  
+  <div class="scan-lines"></div>
+  <div class="grid-overlay"></div>
+ 
+  <div class="auth-card">
+    <div class="logo">SecureVote</div>
+    <div class="logo-sub">Biometric Authentication System</div>
+ 
+    <div class="cam-wrapper">
+      <video id="video" autoplay muted playsinline></video>
+      <div class="scan-ring"></div>
+      <div class="scan-ring2"></div>
+      <div class="scan-bar"></div>
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+    </div>
+ 
+    <div class="status-label" id="status-label">
+      Status: <span id="status-text">Initializing…</span>
+    </div>
+ 
+    <button class="btn-auth" id="auth-btn" onclick="startAuth()">
+      ▶&nbsp; Authenticate Face
+    </button>
+ 
+    <div class="progress-bar" id="progress-bar">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+ 
+    <div class="error-msg" id="error-msg">⚠ Camera access denied. Please allow camera.</div>
+  </div>
+</div>
+ 
+<!-- ────────────────────── VOTE SCREEN ────────────────────── -->
+<div id="vote-screen">
+  <div class="vote-header">
+    <div class="badge"><span class="badge-dot"></span>Authenticated — Secure Session</div>
+    <div class="vote-title">Cast Your <span>Vote</span></div>
+    <div class="vote-subtitle">Select a candidate & slide to confirm</div>
+  </div>
+ 
+  <div class="candidates" id="candidates-grid"></div>
+ 
+  <div class="vote-action">
+    <button class="btn-submit" id="submit-btn" onclick="submitVote()" disabled>
+      ✦ &nbsp;Submit Final Vote
+    </button>
+    <div class="hint">Your vote is encrypted and anonymous</div>
+  </div>
+</div>
+ 
+<!-- SUCCESS -->
+<div id="success-overlay">
+  <div class="success-ring">✓</div>
+  <div class="success-title">Vote Cast!</div>
+  <div class="success-sub">Thank you for participating in democracy.</div>
+</div>
+ 
+<script>
+// ── Candidates data ──
+let candidates = [];
+let selectedCard = null;
+let slidedCard   = null;
+let cameraStream = null;
+ async function loadCandidates(){
+
+    try{
+
+        const res = await fetch(
+            "http://127.0.0.1:5000/get_candidates"
+        );
+
+        const data = await res.json();
+
+        // only accepted candidates
+        candidates = data.filter(
+            c => c.status === "accepted"
+        );
+
+        console.log("Candidates:", candidates);
+
+    }catch(err){
+
+        console.log(err);
+
+        alert("Failed to load candidates");
+    }
+}
+// ── Build candidate cards ──
+function buildCards() {
+  const grid = document.getElementById('candidates-grid');
+  grid.innerHTML = "";
+  candidates.forEach((c, i) => {
+    const card = document.createElement('div');
+    card.className = 'candidate-card';
+    card.id = `card-${i}`;
+    card.innerHTML = `
+      <div class="selected-indicator">✓</div>
+      <div class="symbol-wrap" style="color:#00e5ff">$🗳️</div>
+      <div class="c-name">${c.name}</div>
+      <div class="c-party">${c.party}</div>
+      <div class="slide-vote-btn" id="slide-${i}" data-index="${i}">
+        <div class="slide-fill" id="fill-${i}"></div>
+        <div class="track-label">← Slide to Vote →</div>
+        <div class="slide-handle">›</div>
+        <div class="voted-check">✦ Voted</div>
+      </div>
+    `;
+    card.querySelector('.symbol-wrap').addEventListener('click', () => selectCard(i));
+    card.querySelector('.c-name').addEventListener('click', () => selectCard(i));
+    card.querySelector('.c-party').addEventListener('click', () => selectCard(i));
+    grid.appendChild(card);
+    setupSlider(i, c.color);
+  });
+}
+ 
+function selectCard(i) {
+  if (slidedCard !== null) return;
+  document.querySelectorAll('.candidate-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById(`card-${i}`).classList.add('selected');
+  selectedCard = i;
+  document.getElementById('submit-btn').disabled = true;
+}
+ 
+// ── Slide-to-vote logic ──
+function setupSlider(i, accentColor) {
+  const btn    = document.getElementById(`slide-${i}`);
+  const handle = btn.querySelector('.slide-handle');
+  const fill   = document.getElementById(`fill-${i}`);
+  let dragging = false, startX = 0, curX = 0;
+ 
+  const getMax = () => btn.offsetWidth - 44;
+ 
+  function onStart(e) {
+    if (btn.classList.contains('voted')) return;
+    dragging = true;
+    startX = (e.touches ? e.touches[0].clientX : e.clientX);
+    curX = 0;
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup',   onEnd);
+    document.addEventListener('touchmove', onMove, {passive:false});
+    document.addEventListener('touchend',  onEnd);
+  }
+  function onMove(e) {
+    if (!dragging) return;
+    e.preventDefault();
+    const x = (e.touches ? e.touches[0].clientX : e.clientX);
+    curX = Math.max(0, Math.min(x - startX, getMax()));
+    handle.style.transition = 'none';
+    handle.style.left = (4 + curX) + 'px';
+    fill.style.width  = (curX / getMax() * 100) + '%';
+  }
+  function onEnd() {
+    dragging = false;
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup',   onEnd);
+    document.removeEventListener('touchmove', onMove);
+    document.removeEventListener('touchend',  onEnd);
+    handle.style.transition = '';
+    if (curX >= getMax() * 0.85) {
+      confirmSlide(i);
+    } else {
+      handle.style.left = '4px';
+      fill.style.width  = '0%';
+    }
+    curX = 0;
+  }
+ 
+  handle.addEventListener('mousedown',  onStart);
+  handle.addEventListener('touchstart', onStart, {passive:true});
+}
+ 
+function confirmSlide(i) {
+  if (slidedCard !== null && slidedCard !== i) {
+    // Reset previous
+    const prev = document.getElementById(`slide-${slidedCard}`);
+    prev.classList.remove('voted');
+    prev.querySelector('.slide-handle').style.left = '4px';
+    document.getElementById(`fill-${slidedCard}`).style.width = '0%';
+  }
+  const btn = document.getElementById(`slide-${i}`);
+  btn.classList.add('voted');
+  document.getElementById(`card-${i}`).classList.add('selected');
+  document.querySelectorAll('.candidate-card').forEach((c,j) => {
+    if (j !== i) c.classList.remove('selected');
+  });
+  slidedCard    = i;
+  selectedCard  = i;
+  document.getElementById('submit-btn').disabled = false;
+}
+ 
+// ── Camera & Auth ──
+async function initCamera() {
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    document.getElementById('video').srcObject = cameraStream;
+    document.getElementById('status-text').textContent = 'Camera Ready';
+  } catch {
+    document.getElementById('error-msg').style.display = 'block';
+    document.getElementById('status-text').textContent = 'Camera Error';
+  }
+}
+
+async function submitVote(){
+
+    if(selectedCard === null){
+        return;
+    }
+
+    try{
+
+        const selectedCandidate =
+            candidates[selectedCard];
+
+        const response = await fetch(
+            "http://127.0.0.1:5000/submit_vote",
+            {
+                method: "POST",
+
+                headers:{
+                    "Content-Type":"application/json"
+                },
+
+                body: JSON.stringify({
+
+                    voter_id: window.verifiedUser.voter_id,
+
+                    candidate: selectedCandidate.name
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if(result.success){
+
+            document.getElementById(
+                "success-overlay"
+            ).style.display = "flex";
+
+        }else{
+
+            alert(
+                result.msg ||
+                "Vote failed"
+            );
+        }
+
+    }catch(err){
+
+        console.log(err);
+
+        alert("Backend error");
+    }
+}
+async function captureAndVerify() {
+  const video = document.getElementById("video");
+
+  // 🔴 FIX 1: wait until camera ready
+  if (!video.videoWidth || !video.videoHeight) {
+    throw new Error("Camera not ready");
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(video, 0, 0);
+
+  // 🔴 FIX 2: safe blob creation
+  const blob = await new Promise((resolve, reject) => {
+    canvas.toBlob(b => {
+      if (!b) reject("Blob failed");
+      else resolve(b);
+    }, "image/jpeg");
+  });
+
+  const formData = new FormData();
+  formData.append("image", blob);
+
+  const res = await fetch("http://127.0.0.1:5000/verify", {
+    method: "POST",
+    body: formData
+  });
+
+  // 🔴 FIX 3: safe JSON parse
+  if (!res.ok) {
+    throw new Error("Server response error");
+  }
+
+  const data = await res.json();
+  console.log("API RESPONSE:", data);
+
+  return data;
+}
+async function startAuth() {
+  const statusText = document.getElementById('status-text');
+
+  try {
+    statusText.textContent = "Checking camera...";
+
+    const result = await captureAndVerify();
+
+    if (
+    result.success === true &&
+    result.status === "accepted"
+    ) {
+
+      window.verifiedUser = result;
+      statusText.textContent = "Verified ✓";
+
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+      }
+
+      setTimeout(showVoteScreen, 800);
+
+    } else if (result.status === "spoof") {
+      statusText.textContent = "Spoof Detected ❌";
+
+    } else if (result.status === "no_face") {
+      statusText.textContent = "No Face ❌";
+
+    } else {
+      statusText.textContent = "Unknown ❌";
+    }
+
+  } catch (err) {
+    console.error("REAL ERROR:", err);
+    statusText.textContent = err.message;
+  }
+}
+async function showVoteScreen() {
+
+  document.getElementById(
+    'auth-screen'
+  ).style.display = 'none';
+
+  document.getElementById(
+    'vote-screen'
+  ).style.display = 'block';
+
+  await loadCandidates();
+
+  buildCards();
+}
+
+// Init camera on load
+initCamera();
+</script>
+</body>
+</html>

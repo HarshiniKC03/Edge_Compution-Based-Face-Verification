@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ElectReg — National Electoral Registration Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════
+   ROOT & RESET
+═══════════════════════════════════════ */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --gov-deep:      #0a1628;
+  --gov-dark:      #0e1f38;
+  --gov-mid:       #142640;
+  --gov-card:      #1a2f4a;
+  --gov-border:    rgba(255,255,255,0.08);
+  --gov-line:      rgba(255,255,255,0.05);
+  --accent-gold:   #c9a84c;
+  --accent-gold-l: #e2c47a;
+  --accent-gold-d: #a07a2e;
+  --blue:          #1a56db;
+  --blue-l:        #3b82f6;
+  --blue-xl:       #60a5fa;
+  --emerald:       #047857;
+  --emerald-l:     #10b981;
+  --emerald-xl:    #34d399;
+  --red:           #dc2626;
+  --red-l:         #f87171;
+  --amber:         #d97706;
+  --amber-l:       #fbbf24;
+  --gray:          #94a3b8;
+  --gray-d:        #64748b;
+  --white:         #f1f5f9;
+  --radius:        10px;
+  --radius-lg:     16px;
+  --radius-xl:     20px;
+  --shadow:        0 20px 50px rgba(0,0,0,0.5);
+  --transition:    0.2s cubic-bezier(0.4,0,0.2,1);
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--gov-deep);
+  color: var(--white);
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  /* push gov strip to bottom */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+button { font-family: inherit; cursor: pointer; }
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 6px; }
+ 
+/* ═══════════════════════════════════════
+   NAVBAR
+═══════════════════════════════════════ */
+.navbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(10,22,40,0.96); backdrop-filter: blur(16px);
+  border-bottom: 2px solid var(--accent-gold-d);
+  flex-shrink: 0;
+}
+.navbar-inner {
+  max-width: 1280px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 clamp(16px,4vw,48px); height: 64px; gap: 16px;
+}
+.nav-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.nav-brand-logo {
+  width: 40px; height: 40px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent-gold-d), var(--accent-gold));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.nav-brand-text { line-height: 1.2; }
+.nav-brand-text .brand-main { font-size: 16px; font-weight: 800; color: var(--white); letter-spacing: -0.3px; }
+.nav-brand-text .brand-sub { font-size: 10px; color: var(--accent-gold); letter-spacing: 1.2px; text-transform: uppercase; font-weight: 600; }
+.nav-right { display: flex; align-items: center; gap: 10px; }
+.nav-secure-badge {
+  display: none; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 600; color: var(--emerald-xl);
+  background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2);
+  padding: 5px 12px; border-radius: 20px;
+}
+@media(min-width:540px){ .nav-secure-badge { display: flex; } }
+.btn-portal {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 18px; border-radius: var(--radius);
+  background: rgba(201,168,76,0.1); border: 1px solid rgba(201,168,76,0.35);
+  color: var(--accent-gold-l); font-size: 13px; font-weight: 600;
+  transition: var(--transition);
+}
+.btn-portal:hover { background: rgba(201,168,76,0.18); border-color: var(--accent-gold); }
+ 
+/* ═══════════════════════════════════════
+   MAIN CONTENT WRAPPER (grows to fill)
+═══════════════════════════════════════ */
+.page-content { flex: 1; }
+ 
+/* ═══════════════════════════════════════
+   HERO
+═══════════════════════════════════════ */
+.hero {
+  min-height: calc(100vh - 64px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center;
+  padding: clamp(60px,8vw,100px) clamp(20px,6vw,60px) clamp(40px,5vw,60px);
+  background:
+    linear-gradient(rgba(10,22,40,0.68) 0%, rgba(20,38,64,0.72) 60%, rgba(10,22,40,0.85) 100%),
+    url('https://images.unsplash.com/photo-1540910419892-4a36d2c3266c?w=1600') center/cover no-repeat;
+  position: relative;
+}
+.hero::before {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+}
+.hero-content { max-width: 720px; margin: 0 auto; position: relative; z-index: 1; }
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 18px; border-radius: 20px; margin-bottom: 28px;
+  background: rgba(201,168,76,0.1); border: 1px solid rgba(201,168,76,0.3);
+  font-size: 11px; font-weight: 700; color: var(--accent-gold-l);
+  letter-spacing: 1.5px; text-transform: uppercase;
+}
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.4rem, 6.5vw, 4.2rem);
+  font-weight: 700; line-height: 1.12; letter-spacing: -1px; margin-bottom: 18px;
+}
+.hero h1 span { color: var(--accent-gold-l); }
+.hero-divider {
+  width: 64px; height: 3px; margin: 0 auto 22px;
+  background: linear-gradient(90deg, var(--accent-gold-d), var(--accent-gold-l));
+  border-radius: 2px;
+}
+.hero p { font-size: clamp(14px,2.2vw,17px); color: #b8cce0; max-width: 520px; margin: 0 auto 36px; font-weight: 300; }
+.hero-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.btn-primary-gold {
+  padding: 14px 32px; border: none; border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--accent-gold-d), var(--accent-gold));
+  color: #1a0e00; font-size: 14px; font-weight: 700; letter-spacing: 0.3px;
+  transition: var(--transition); display: inline-flex; align-items: center; gap: 8px;
+}
+.btn-primary-gold:hover { filter: brightness(1.1); transform: translateY(-2px); box-shadow: 0 12px 28px rgba(201,168,76,0.35); }
+.btn-outline-white {
+  padding: 14px 26px; border-radius: var(--radius);
+  border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.05);
+  color: var(--white); font-size: 14px; font-weight: 500; transition: var(--transition);
+}
+.btn-outline-white:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.35); }
+.hero-stats {
+  display: flex; gap: clamp(24px,5vw,56px); justify-content: center;
+  margin-top: 56px; padding-top: 40px;
+  border-top: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap;
+}
+.hero-stat { text-align: center; }
+.hero-stat-num { font-size: clamp(22px,4vw,30px); font-weight: 800; color: var(--accent-gold-l); font-family: 'Playfair Display', serif; }
+.hero-stat-label { font-size: 11px; color: var(--gray); text-transform: uppercase; letter-spacing: 0.8px; margin-top: 3px; }
+ 
+/* ═══════════════════════════════════════
+   INFO BAND
+═══════════════════════════════════════ */
+.info-band {
+  background: var(--gov-dark); border-top: 1px solid var(--gov-border); border-bottom: 1px solid var(--gov-border);
+  padding: clamp(40px,6vw,72px) clamp(20px,6vw,60px);
+}
+.info-band-inner { max-width: 1100px; margin: 0 auto; }
+.info-band-header { text-align: center; margin-bottom: clamp(32px,4vw,52px); }
+.section-kicker { font-size: 11px; font-weight: 700; color: var(--accent-gold); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+.section-title { font-size: clamp(20px,3.5vw,28px); font-weight: 700; font-family: 'Playfair Display', serif; margin-bottom: 10px; }
+.section-sub { color: var(--gray); font-size: 14px; max-width: 420px; margin: 0 auto; }
+.info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px,100%), 1fr)); gap: 20px; }
+.info-card {
+  background: var(--gov-mid); border: 1px solid var(--gov-border);
+  border-radius: var(--radius-lg); padding: 28px 22px;
+  border-left: 3px solid var(--accent-gold-d); transition: var(--transition);
+}
+.info-card:hover { border-left-color: var(--accent-gold); background: var(--gov-card); }
+.info-icon { font-size: 28px; margin-bottom: 14px; }
+.info-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; color: var(--white); }
+.info-desc { font-size: 13px; color: var(--gray); line-height: 1.7; }
+ 
+/* ═══════════════════════════════════════
+   HOW IT WORKS
+═══════════════════════════════════════ */
+.steps-section {
+  padding: clamp(40px,6vw,72px) clamp(20px,6vw,60px);
+  background: var(--gov-deep);
+}
+.steps-inner { max-width: 1000px; margin: 0 auto; }
+.steps-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px,100%), 1fr));
+  gap: 0; margin-top: 48px; position: relative;
+}
+.steps-grid::before {
+  content: ''; position: absolute; top: 28px; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent-gold-d), transparent);
+}
+.step { text-align: center; padding: 0 16px; position: relative; z-index: 1; }
+.step-num {
+  width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 16px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--gov-mid); border: 2px solid var(--accent-gold-d);
+  font-size: 18px; font-weight: 800; color: var(--accent-gold-l); font-family: 'Playfair Display', serif;
+}
+.step-label { font-size: 13px; font-weight: 700; color: var(--white); margin-bottom: 6px; }
+.step-desc { font-size: 12px; color: var(--gray); line-height: 1.6; }
+ 
+/* ═══════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════ */
+.footer {
+  background: var(--gov-dark); border-top: 2px solid var(--accent-gold-d);
+  padding: clamp(40px,6vw,64px) clamp(20px,6vw,60px) clamp(24px,4vw,36px);
+  flex-shrink: 0;
+}
+.footer-inner { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 40px; }
+@media(max-width:680px){ .footer-inner { grid-template-columns: 1fr; gap: 28px; } }
+.footer-brand-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.footer-brand-icon { width: 36px; height: 36px; border-radius: 8px; background: linear-gradient(135deg, var(--accent-gold-d), var(--accent-gold)); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.footer-brand-name { font-size: 16px; font-weight: 800; }
+.footer-brand-name span { color: var(--accent-gold-l); }
+.footer-brand p { font-size: 13px; color: var(--gray); line-height: 1.7; max-width: 280px; margin-bottom: 16px; }
+.footer-seal { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--gray-d); background: rgba(255,255,255,0.03); border: 1px solid var(--gov-border); padding: 7px 12px; border-radius: var(--radius); width: fit-content; }
+.footer-col h4 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--accent-gold); margin-bottom: 16px; }
+.footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.footer-col ul li a { font-size: 13px; color: var(--gray); text-decoration: none; transition: var(--transition); display: flex; align-items: center; gap: 6px; }
+.footer-col ul li a:hover { color: var(--white); }
+.footer-bottom { max-width: 1100px; margin: 32px auto 0; padding-top: 20px; border-top: 1px solid var(--gov-border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.footer-bottom p { font-size: 11px; color: var(--gray-d); }
+.footer-bottom a { color: var(--gray-d); text-decoration: none; }
+ 
+/* ═══════════════════════════════════════
+   GOVERNMENT STRIP — BOTTOM OF PAGE
+═══════════════════════════════════════ */
+.gov-strip {
+  background: var(--accent-gold);
+  padding: 10px clamp(16px,4vw,48px);
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; flex-shrink: 0;
+  border-top: 2px solid var(--accent-gold-d);
+}
+.gov-strip-left { display: flex; align-items: center; gap: 10px; }
+.gov-strip-emblem { width: 28px; height: 28px; flex-shrink: 0; }
+.gov-strip-left span { font-size: 12px; font-weight: 700; color: #1a0e00; letter-spacing: 0.4px; }
+.gov-strip-right { font-size: 11px; color: #3d2200; font-weight: 500; }
+ 
+/* ═══════════════════════════════════════
+   MODALS & OVERLAYS
+═══════════════════════════════════════ */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 500;
+  background: rgba(5,12,24,0.82); backdrop-filter: blur(14px);
+  justify-content: center; align-items: center;
+  padding: clamp(12px,3vw,24px); overflow-y: auto;
+}
+.modal-overlay.active { display: flex; animation: fadein 0.22s ease; }
+@keyframes fadein { from{opacity:0} to{opacity:1} }
+@keyframes slideup { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+ 
+/* ═══════════════════════════════════════
+   CHOICE SCREEN  ← BACK BUTTON ADDED
+═══════════════════════════════════════ */
+.choice-screen {
+  width: 100%; max-width: 600px;
+  background: var(--gov-card); border-radius: var(--radius-xl);
+  border: 1px solid var(--gov-border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  animation: slideup 0.25s ease;
+}
+ 
+/* TOP BAR with back button */
+.choice-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 24px;
+  background: var(--gov-mid);
+  border-bottom: 1px solid var(--gov-border);
+}
+.choice-topbar-left { display: flex; align-items: center; gap: 10px; }
+.choice-back-btn {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 14px; border-radius: var(--radius);
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);
+  color: var(--gray); font-size: 13px; font-weight: 500; transition: var(--transition);
+}
+.choice-back-btn:hover { background: rgba(255,255,255,0.09); color: var(--white); }
+.choice-topbar-tag {
+  font-size: 11px; font-weight: 700; color: var(--accent-gold);
+  letter-spacing: 1.5px; text-transform: uppercase;
+  display: flex; align-items: center; gap: 7px;
+}
+.choice-topbar-close {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+  color: var(--gray); font-size: 18px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: var(--transition); line-height: 1;
+}
+.choice-topbar-close:hover { background: rgba(220,38,38,0.12); border-color: rgba(220,38,38,0.25); color: var(--red-l); }
+ 
+/* CHOICE BODY */
+.choice-body { padding: clamp(24px,4vw,36px); text-align: center; }
+.choice-screen h2 { font-size: clamp(17px,3.5vw,21px); font-weight: 700; margin-bottom: 8px; font-family: 'Playfair Display', serif; }
+.choice-screen > .choice-body > p { color: var(--gray); font-size: 13px; margin-bottom: 28px; }
+.choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media(max-width:380px){ .choice-grid { grid-template-columns: 1fr; } }
+.choice-card {
+  background: var(--gov-mid); border: 1px solid var(--gov-border);
+  border-radius: var(--radius-lg); padding: 28px 16px;
+  cursor: pointer; transition: var(--transition); text-align: center; position: relative;
+}
+.choice-card:hover { background: var(--gov-deep); transform: translateY(-4px); }
+.voter-card:hover { border-color: var(--blue-l); box-shadow: 0 12px 28px rgba(59,130,246,0.18); }
+.candidate-card:hover { border-color: var(--emerald-l); box-shadow: 0 12px 28px rgba(16,185,129,0.15); }
+.card-type-badge {
+  position: absolute; top: 12px; right: 12px;
+  font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.voter-card .card-type-badge { background: rgba(59,130,246,0.12); color: var(--blue-xl); border: 1px solid rgba(59,130,246,0.2); }
+.candidate-card .card-type-badge { background: rgba(16,185,129,0.1); color: var(--emerald-xl); border: 1px solid rgba(16,185,129,0.2); }
+.card-icon { font-size: 38px; margin-bottom: 12px; display: block; }
+.card-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.card-desc { font-size: 12px; color: var(--gray); line-height: 1.55; }
+.card-arrow {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-top: 14px; font-size: 12px; font-weight: 600; color: var(--gray-d);
+  transition: var(--transition);
+}
+.choice-card:hover .card-arrow { color: var(--accent-gold-l); }
+ 
+/* CHOICE FOOTER */
+.choice-footer {
+  padding: 14px 24px 20px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 11px; color: var(--gray-d);
+  border-top: 1px solid var(--gov-line);
+}
+ 
+/* ═══════════════════════════════════════
+   REGISTRATION FORM MODAL
+═══════════════════════════════════════ */
+.modal {
+  width: 100%; max-width: 700px; max-height: 93vh; overflow-y: auto;
+  background: var(--gov-card); border-radius: var(--radius-xl);
+  border: 1px solid var(--gov-border);
+  box-shadow: var(--shadow); padding: clamp(22px,4vw,34px);
+  animation: slideup 0.25s ease;
+}
+.modal-topbar {
+  display: flex; align-items: stretch;
+  margin: calc(-1 * clamp(22px,4vw,34px)) calc(-1 * clamp(22px,4vw,34px)) 24px;
+  border-bottom: 1px solid var(--gov-border);
+}
+.modal-topbar-accent { width: 5px; background: linear-gradient(180deg, var(--accent-gold-d), var(--accent-gold)); border-radius: var(--radius-xl) 0 0 0; flex-shrink: 0; }
+.modal-topbar-content { display: flex; align-items: center; justify-content: space-between; flex: 1; padding: 18px 20px; gap: 12px; flex-wrap: wrap; }
+.modal-topbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.modal-topbar h2 { font-size: clamp(15px,3vw,18px); font-weight: 700; font-family: 'Playfair Display', serif; }
+.badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 0.3px; }
+.badge-voter { background: rgba(59,130,246,0.12); color: var(--blue-xl); border: 1px solid rgba(59,130,246,0.25); }
+.badge-candidate { background: rgba(16,185,129,0.1); color: var(--emerald-xl); border: 1px solid rgba(16,185,129,0.22); }
+.btn-back {
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+  color: var(--gray); padding: 7px 14px; border-radius: var(--radius);
+  font-size: 12px; font-weight: 500; transition: var(--transition); flex-shrink: 0;
+  display: flex; align-items: center; gap: 6px;
+}
+.btn-back:hover { background: rgba(255,255,255,0.08); color: var(--white); }
+ 
+/* FORM FIELDS */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media(max-width:500px){ .form-grid { grid-template-columns: 1fr; } }
+.form-grid .full { grid-column: 1/-1; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 11px; font-weight: 700; color: var(--gray); letter-spacing: 0.5px; text-transform: uppercase; }
+.field input, .field select {
+  width: 100%; padding: 11px 14px; border-radius: var(--radius);
+  background: var(--gov-mid) !important; border: 1px solid rgba(255,255,255,0.1);
+  color: var(--white) !important; font-size: 14px; outline: none; transition: var(--transition); font-family: inherit;
+}
+.field input:focus, .field select:focus { border-color: var(--accent-gold); box-shadow: 0 0 0 3px rgba(201,168,76,0.12); }
+.field input::placeholder { color: var(--gray-d); }
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--gov-mid) inset !important;
+  -webkit-text-fill-color: var(--white) !important;
+}
+ 
+/* CAMERA */
+.camera-wrap {
+  margin-top: 20px; padding: 20px 20px 18px;
+  background: var(--gov-mid); border: 1px solid var(--gov-border); border-radius: var(--radius-lg);
+}
+.camera-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+.camera-title { font-size: 12px; font-weight: 700; color: var(--gray); text-transform: uppercase; letter-spacing: 0.5px; }
+.camera-step-badge { font-size: 11px; font-weight: 600; color: var(--accent-gold); background: rgba(201,168,76,0.1); border: 1px solid rgba(201,168,76,0.2); padding: 3px 10px; border-radius: 20px; }
+video { width: clamp(160px,38vw,210px); height: clamp(160px,38vw,210px); border-radius: 50%; object-fit: cover; display: block; margin: 12px auto; border: 3px solid var(--accent-gold-d); box-shadow: 0 0 0 6px rgba(201,168,76,0.1); }
+.preview-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+.preview-row img { width: 46px; height: 46px; border-radius: var(--radius); border: 2px solid var(--accent-gold-d); object-fit: cover; }
+.capture-hint { font-size: 12px; color: var(--gray); text-align: center; margin: 8px 0 14px; }
+.camera-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn-cam {
+  padding: 9px 18px; border-radius: var(--radius);
+  border: 1px solid rgba(255,255,255,0.1); background: var(--gov-card);
+  color: var(--white); font-size: 13px; font-weight: 500; transition: var(--transition);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-cam:hover { background: var(--gov-deep); border-color: rgba(255,255,255,0.2); }
+ 
+/* SUBMIT */
+.btn-submit {
+  width: 100%; padding: 14px; margin-top: 22px; border: none; border-radius: var(--radius);
+  color: #1a0e00; font-size: 14px; font-weight: 700; letter-spacing: 0.3px;
+  cursor: pointer; transition: var(--transition);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(135deg, var(--accent-gold-d), var(--accent-gold));
+}
+.btn-submit:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-2px); box-shadow: 0 12px 28px rgba(201,168,76,0.3); }
+.btn-submit:disabled { opacity: 0.38; cursor: not-allowed; transform: none; box-shadow: none; }
+.success-msg { display: none; text-align: center; color: var(--emerald-xl); font-weight: 600; margin-top: 14px; font-size: 14px; padding: 12px; background: rgba(16,185,129,0.07); border: 1px solid rgba(16,185,129,0.18); border-radius: var(--radius); }
+ 
+/* ═══════════════════════════════════════
+   SECURE ADMIN LOGIN
+═══════════════════════════════════════ */
+.login-shell {
+  width: 100%; max-width: 440px;
+  background: var(--gov-dark); border-radius: var(--radius-xl);
+  border: 1px solid rgba(201,168,76,0.2);
+  box-shadow: 0 40px 80px rgba(0,0,0,0.9);
+  overflow: hidden; animation: slideup 0.25s ease;
+}
+.login-header {
+  background: linear-gradient(135deg, #0a1628, #0e1f38);
+  border-bottom: 2px solid var(--accent-gold-d);
+  padding: 28px 32px 22px; text-align: center;
+}
+.login-emblem {
+  width: 66px; height: 66px; margin: 0 auto 16px;
+  background: rgba(201,168,76,0.1); border: 2px solid rgba(201,168,76,0.3);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px;
+}
+.login-title { font-size: 18px; font-weight: 700; font-family: 'Playfair Display', serif; margin-bottom: 4px; }
+.login-sub { font-size: 12px; color: var(--gray); letter-spacing: 0.3px; }
+.login-body { padding: 28px 32px 32px; }
+.security-indicators { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+.sec-indicator {
+  display: flex; align-items: center; gap: 5px; flex: 1; min-width: 110px;
+  padding: 7px 10px; border-radius: var(--radius);
+  background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.15);
+  font-size: 11px; color: var(--emerald-xl); font-weight: 500;
+}
+.sec-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald-l); flex-shrink: 0; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+.login-field { margin-bottom: 16px; }
+.login-field label { font-size: 11px; font-weight: 700; color: var(--gray); display: block; margin-bottom: 7px; letter-spacing: 0.5px; text-transform: uppercase; }
+.login-input-wrap { position: relative; }
+.login-input-wrap .field-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 15px; pointer-events: none; opacity: 0.5; }
+.login-field input {
+  width: 100%; padding: 12px 14px 12px 40px; border-radius: var(--radius);
+  background: var(--gov-mid) !important; border: 1px solid rgba(255,255,255,0.1);
+  color: var(--white) !important; font-size: 14px; outline: none; transition: var(--transition); font-family: inherit;
+}
+.login-field input:focus { border-color: var(--accent-gold); box-shadow: 0 0 0 3px rgba(201,168,76,0.12); }
+.attempt-meter { margin-bottom: 18px; }
+.attempt-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--gray); margin-bottom: 6px; }
+.attempt-bar { height: 3px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+.attempt-fill { height: 100%; border-radius: 2px; transition: 0.4s ease; background: var(--emerald-l); width: 100%; }
+.attempt-fill.warn { background: var(--amber-l); }
+.attempt-fill.danger { background: var(--red-l); }
+.btn-login {
+  width: 100%; padding: 13px; border: none; border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--accent-gold-d), var(--accent-gold));
+  color: #1a0e00; font-size: 14px; font-weight: 700; cursor: pointer;
+  transition: var(--transition); display: flex; align-items: center; justify-content: center; gap: 8px; letter-spacing: 0.3px;
+}
+.btn-login:hover { filter: brightness(1.08); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(201,168,76,0.35); }
+.btn-login:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; filter: none; }
+.login-err { display: none; margin-top: 14px; text-align: center; color: var(--red-l); font-size: 13px; background: rgba(220,38,38,0.07); border: 1px solid rgba(220,38,38,0.2); border-radius: var(--radius); padding: 10px 14px; }
+.login-lockout { display: none; margin-top: 14px; text-align: center; color: var(--amber-l); font-size: 13px; background: rgba(217,119,6,0.08); border: 1px solid rgba(217,119,6,0.25); border-radius: var(--radius); padding: 12px 14px; }
+.login-footer { padding-top: 18px; border-top: 1px solid var(--gov-border); display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+.login-footer span { font-size: 11px; color: var(--gray-d); }
+.btn-cancel { background: transparent; border: none; color: var(--gray); font-size: 13px; transition: var(--transition); }
+.btn-cancel:hover { color: var(--white); }
+ 
+/* ═══════════════════════════════════════
+   ADMIN PORTAL
+═══════════════════════════════════════ */
+.portal-overlay { display: none; position: fixed; inset: 0; z-index: 600; background: var(--gov-deep); overflow-y: auto; }
+.portal-overlay.active { display: block; animation: fadein 0.2s ease; }
+.portal-topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(8,14,26,0.97); backdrop-filter: blur(16px);
+  border-bottom: 2px solid var(--accent-gold-d);
+}
+.portal-topbar-inner {
+  max-width: 1300px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 clamp(16px,3vw,36px); height: 64px; gap: 14px;
+}
+.portal-topbar-left { display: flex; align-items: center; gap: 16px; }
+.portal-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.portal-logo-icon { width: 34px; height: 34px; border-radius: 7px; background: linear-gradient(135deg, var(--accent-gold-d), var(--accent-gold)); display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+.portal-logo-text { font-size: 15px; font-weight: 800; color: var(--white); }
+.portal-divider { width: 1px; height: 28px; background: var(--gov-border); }
+.portal-module-name { font-size: 13px; font-weight: 600; color: var(--gray); }
+.portal-topbar-right { display: flex; align-items: center; gap: 10px; }
+.admin-pill {
+  display: none; align-items: center; gap: 7px;
+  font-size: 12px; color: var(--accent-gold); font-weight: 600;
+  background: rgba(201,168,76,0.08); border: 1px solid rgba(201,168,76,0.2);
+  padding: 5px 14px; border-radius: 20px;
+}
+@media(min-width:500px){ .admin-pill { display: flex; } }
+.admin-avatar {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-gold-d), var(--accent-gold));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; color: #1a0e00; flex-shrink: 0;
+}
+.btn-logout {
+  background: rgba(220,38,38,0.07); border: 1px solid rgba(220,38,38,0.2);
+  color: var(--red-l); padding: 7px 14px; border-radius: var(--radius);
+  font-size: 12px; font-weight: 600; transition: var(--transition);
+  display: flex; align-items: center; gap: 6px;
+}
+.btn-logout:hover { background: rgba(220,38,38,0.15); }
+.portal-layout { display: flex; min-height: calc(100vh - 64px); }
+.portal-sidebar {
+  width: 220px; flex-shrink: 0;
+  background: var(--gov-dark); border-right: 1px solid var(--gov-border);
+  padding: 24px 0;
+  position: sticky; top: 64px; height: calc(100vh - 64px); overflow-y: auto;
+  display: none;
+}
+@media(min-width:860px){ .portal-sidebar { display: block; } }
+.sidebar-section { margin-bottom: 24px; padding: 0 16px; }
+.sidebar-label { font-size: 10px; font-weight: 700; color: var(--gray-d); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px; padding: 0 8px; }
+.sidebar-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--radius); font-size: 13px; font-weight: 500; color: var(--gray); cursor: pointer; transition: var(--transition); }
+.sidebar-item:hover { background: rgba(255,255,255,0.05); color: var(--white); }
+.sidebar-item.active { background: rgba(201,168,76,0.1); color: var(--accent-gold-l); border: 1px solid rgba(201,168,76,0.15); font-weight: 600; }
+.sidebar-item-icon { font-size: 15px; width: 20px; text-align: center; }
+.sidebar-stat { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; font-size: 12px; color: var(--gray); }
+.sidebar-stat-num { font-weight: 700; color: var(--white); font-size: 13px; }
+.sidebar-divider { height: 1px; background: var(--gov-border); margin: 8px 16px; }
+.portal-main { flex: 1; padding: clamp(20px,3vw,40px) clamp(16px,3vw,36px); overflow: hidden; }
+.dash-header { margin-bottom: 32px; }
+.dash-breadcrumb { font-size: 12px; color: var(--gray-d); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.dash-breadcrumb span { color: var(--accent-gold); }
+.dash-title { font-size: clamp(20px,3.5vw,26px); font-weight: 700; font-family: 'Playfair Display', serif; margin-bottom: 4px; }
+.dash-sub { font-size: 13px; color: var(--gray); }
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px,100%), 1fr)); gap: 14px; margin-bottom: 28px; }
+.kpi-card { background: var(--gov-mid); border: 1px solid var(--gov-border); border-radius: var(--radius-lg); padding: 18px 20px; }
+.kpi-label { font-size: 11px; font-weight: 600; color: var(--gray); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.kpi-num { font-size: 26px; font-weight: 800; font-family: 'Playfair Display', serif; line-height: 1; margin-bottom: 4px; }
+.kpi-card.total .kpi-num { color: var(--white); }
+.kpi-card.pending .kpi-num { color: var(--amber-l); }
+.kpi-card.accepted .kpi-num { color: var(--emerald-xl); }
+.kpi-card.rejected .kpi-num { color: var(--red-l); }
+.kpi-sub { font-size: 11px; color: var(--gray-d); }
+.mgmt-section-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px,100%), 1fr)); gap: 20px; margin-bottom: 32px; }
+.mgmt-section-card { background: var(--gov-card); border: 1px solid var(--gov-border); border-radius: var(--radius-xl); overflow: hidden; cursor: pointer; transition: var(--transition); }
+.mgmt-section-card:hover { transform: translateY(-4px); }
+.mgmt-section-card.blue:hover { border-color: rgba(59,130,246,0.3); box-shadow: 0 20px 40px rgba(26,86,219,0.15); }
+.mgmt-section-card.green:hover { border-color: rgba(16,185,129,0.28); box-shadow: 0 20px 40px rgba(4,120,87,0.15); }
+.mgmt-card-top { padding: 24px 24px 20px; display: flex; align-items: flex-start; justify-content: space-between; }
+.mgmt-card-icon-wrap { display: flex; align-items: center; gap: 14px; }
+.mgmt-card-icon { width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.mgmt-section-card.blue .mgmt-card-icon { background: rgba(26,86,219,0.1); border: 1px solid rgba(59,130,246,0.2); }
+.mgmt-section-card.green .mgmt-card-icon { background: rgba(4,120,87,0.1); border: 1px solid rgba(16,185,129,0.18); }
+.mgmt-card-count { font-size: 32px; font-weight: 800; font-family: 'Playfair Display', serif; line-height: 1; }
+.mgmt-section-card.blue .mgmt-card-count { color: var(--blue-xl); }
+.mgmt-section-card.green .mgmt-card-count { color: var(--emerald-xl); }
+.mgmt-card-label { font-size: 15px; font-weight: 700; margin-top: 4px; }
+.mgmt-card-arrow { font-size: 20px; color: var(--gray-d); transition: var(--transition); margin-top: 4px; }
+.mgmt-section-card:hover .mgmt-card-arrow { color: var(--white); transform: translateX(4px); }
+.mgmt-card-bottom { padding: 16px 24px 20px; border-top: 1px solid var(--gov-line); display: flex; gap: 18px; flex-wrap: wrap; }
+.mgmt-card-stat { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gray); }
+.stat-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.stat-dot.p { background: var(--amber-l); }
+.stat-dot.a { background: var(--emerald-xl); }
+.stat-dot.r { background: var(--red-l); }
+.stat-val { font-weight: 700; color: var(--white); }
+.recent-section { background: var(--gov-card); border: 1px solid var(--gov-border); border-radius: var(--radius-xl); padding: 24px; }
+.recent-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.recent-title { font-size: 15px; font-weight: 700; }
+.recent-badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: rgba(201,168,76,0.1); color: var(--accent-gold); border: 1px solid rgba(201,168,76,0.18); }
+.activity-list { display: grid; gap: 10px; }
+.activity-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--gov-mid); border-radius: var(--radius); border: 1px solid var(--gov-border); }
+.activity-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.activity-text { flex: 1; font-size: 13px; color: var(--gray); }
+.activity-text strong { color: var(--white); }
+.activity-time { font-size: 11px; color: var(--gray-d); white-space: nowrap; }
+.mgmt-view { display: none; }
+.mgmt-view.active { display: block; animation: fadein 0.18s ease; }
+.mgmt-topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; flex-wrap: wrap; row-gap: 10px; }
+.btn-back-dash { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--radius); background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); color: var(--gray); font-size: 13px; font-weight: 500; transition: var(--transition); }
+.btn-back-dash:hover { background: rgba(255,255,255,0.08); color: var(--white); }
+.mgmt-view-title { font-size: clamp(17px,3vw,22px); font-weight: 700; font-family: 'Playfair Display', serif; }
+.mgmt-chip { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+.mgmt-chip.blue { background: rgba(59,130,246,0.1); color: var(--blue-xl); border: 1px solid rgba(59,130,246,0.2); }
+.mgmt-chip.green { background: rgba(16,185,129,0.09); color: var(--emerald-xl); border: 1px solid rgba(16,185,129,0.2); }
+.filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+.filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.ftab { padding: 7px 16px; border-radius: var(--radius); font-size: 12px; font-weight: 500; cursor: pointer; transition: var(--transition); background: rgba(255,255,255,0.03); border: 1px solid var(--gov-border); color: var(--gray); }
+.ftab:hover { background: rgba(255,255,255,0.06); color: var(--white); }
+.ftab.active { background: rgba(201,168,76,0.1); border-color: rgba(201,168,76,0.3); color: var(--accent-gold-l); font-weight: 700; }
+.filter-count { font-size: 12px; color: var(--gray-d); white-space: nowrap; }
+.reg-grid { display: grid; gap: 10px; }
+.reg-card { background: var(--gov-card); border: 1px solid var(--gov-border); border-radius: var(--radius-lg); padding: clamp(14px,2.5vw,20px) clamp(14px,2.5vw,22px); display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 14px; transition: var(--transition); border-left: 3px solid transparent; }
+.reg-card:hover { background: var(--gov-mid); border-left-color: var(--accent-gold-d); }
+@media(max-width:600px){ .reg-card { grid-template-columns: auto 1fr; grid-template-rows: auto auto; } .reg-status-pill { grid-column:2; grid-row:2; justify-self:start; } .reg-btns { grid-column:1/-1; justify-content:flex-end; } }
+.reg-avatar { width: 44px; height: 44px; border-radius: var(--radius); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; }
+.reg-avatar.blue { background: rgba(26,86,219,0.1); color: var(--blue-xl); border: 1px solid rgba(59,130,246,0.18); }
+.reg-avatar.green { background: rgba(4,120,87,0.1); color: var(--emerald-xl); border: 1px solid rgba(16,185,129,0.18); }
+.reg-name { font-size: 14px; font-weight: 700; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reg-meta { font-size: 12px; color: var(--gray); }
+.reg-party { font-size: 12px; color: var(--emerald-xl); }
+.reg-id-row { font-size: 11px; color: var(--gray-d); margin-top: 2px; }
+.reg-status-pill { padding: 4px 11px; border-radius: 20px; font-size: 10px; font-weight: 800; white-space: nowrap; letter-spacing: 0.5px; text-transform: uppercase; flex-shrink: 0; }
+.s-pending { background: rgba(217,119,6,0.1); color: var(--amber-l); border: 1px solid rgba(217,119,6,0.2); }
+.s-accepted { background: rgba(4,120,87,0.1); color: var(--emerald-xl); border: 1px solid rgba(4,120,87,0.2); }
+.s-rejected { background: rgba(220,38,38,0.08); color: var(--red-l); border: 1px solid rgba(220,38,38,0.18); }
+.reg-btns { display: flex; gap: 7px; flex-shrink: 0; }
+.act-btn { padding: 6px 14px; border-radius: var(--radius); font-size: 11px; font-weight: 700; cursor: pointer; transition: var(--transition); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; text-transform: uppercase; letter-spacing: 0.3px; }
+.accept-btn { background: rgba(4,120,87,0.1); color: var(--emerald-xl); border: 1px solid rgba(4,120,87,0.25); }
+.accept-btn:hover:not(:disabled) { background: rgba(4,120,87,0.22); }
+.reject-btn { background: rgba(220,38,38,0.07); color: var(--red-l); border: 1px solid rgba(220,38,38,0.2); }
+.reject-btn:hover:not(:disabled) { background: rgba(220,38,38,0.18); }
+.act-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+.empty-state { text-align: center; padding: 72px 20px; color: var(--gray-d); }
+.empty-state .ei { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+.empty-state h3 { font-size: 16px; font-weight: 600; color: var(--gray); margin-bottom: 8px; }
+.empty-state p { font-size: 13px; }
+ 
+/* TOAST */
+.toast { position: fixed; bottom: clamp(16px,3vw,28px); right: clamp(16px,3vw,28px); z-index: 9999; padding: 12px 20px; border-radius: var(--radius); font-size: 13px; font-weight: 600; opacity: 0; transform: translateY(10px); transition: 0.28s ease; pointer-events: none; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.success { background: #052e16; border: 1px solid rgba(16,185,129,0.4); color: var(--emerald-xl); }
+.toast.error { background: #450a0a; border: 1px solid rgba(220,38,38,0.4); color: var(--red-l); }
+.toast.warn { background: #431407; border: 1px solid rgba(217,119,6,0.4); color: var(--amber-l); }
+</style>
+</head>
+<body>
+ 
+<!-- ═══ NAVBAR ═══ -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a class="nav-brand" href="#">
+      <div class="nav-brand-logo">🛡️</div>
+      <div class="nav-brand-text">
+        <div class="brand-main">ElectReg</div>
+        <div class="brand-sub">National Electoral Portal</div>
+      </div>
+    </a>
+    <div class="nav-right">
+      <div class="nav-secure-badge">🔒 SSL Secured</div>
+      <button class="btn-portal" onclick="openAdminLogin()">⚙️ Management Portal</button>
+    </div>
+  </div>
+</nav>
+ 
+<!-- ═══ PAGE CONTENT ═══ -->
+<div class="page-content">
+ 
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-content">
+      <div class="hero-tag">🇮🇳 &nbsp; Official Electoral Registration</div>
+      <h1>Your <span>Vote</span> is<br>Your <span>Voice</span></h1>
+      <div class="hero-divider"></div>
+      <p>Register as a voter or candidate on India's official, face-verified electoral registration platform — secure, transparent, and tamper-proof.</p>
+      <div class="hero-btns">
+        <button class="btn-primary-gold" onclick="openChoiceModal()">Register Now &nbsp;→</button>
+        <button class="btn-outline-white" onclick="openAdminLogin()">Admin Portal</button>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="hero-stat-num">100%</div><div class="hero-stat-label">Verified</div></div>
+        <div class="hero-stat"><div class="hero-stat-num">Face ID</div><div class="hero-stat-label">Authentication</div></div>
+        <div class="hero-stat"><div class="hero-stat-num">256-bit</div><div class="hero-stat-label">Encryption</div></div>
+        <div class="hero-stat"><div class="hero-stat-num">Real-time</div><div class="hero-stat-label">Admin Review</div></div>
+      </div>
+    </div>
+  </section>
+ 
+  <!-- INFO BAND -->
+  <section class="info-band">
+    <div class="info-band-inner">
+      <div class="info-band-header">
+        <div class="section-kicker">Platform Features</div>
+        <h2 class="section-title">Built for Democratic Integrity</h2>
+        <p class="section-sub">Every feature designed to uphold the principles of a free and fair election.</p>
+      </div>
+      <div class="info-grid">
+        <div class="info-card"><div class="info-icon">🔐</div><div class="info-title">Face Verification</div><div class="info-desc">5-photo biometric capture ensures each registration is tied to a unique individual, eliminating duplicate registrations.</div></div>
+        <div class="info-card"><div class="info-icon">⚡</div><div class="info-title">Real-time Review</div><div class="info-desc">Election officers can review, accept, or reject applications instantly from a secure administration dashboard.</div></div>
+        <div class="info-card"><div class="info-icon">📋</div><div class="info-title">Dual Registration</div><div class="info-desc">Dedicated registration workflows for both voters and candidates, with tailored verification and constituency fields.</div></div>
+        <div class="info-card"><div class="info-icon">🛡️</div><div class="info-title">Government Grade Security</div><div class="info-desc">256-bit SSL encryption, secure admin authentication, and access-controlled portals protect all registration data.</div></div>
+      </div>
+    </div>
+  </section>
+ 
+  <!-- HOW IT WORKS -->
+  <section class="steps-section">
+    <div class="steps-inner">
+      <div class="info-band-header" style="text-align:center;margin-bottom:0;">
+        <div class="section-kicker">Process</div>
+        <h2 class="section-title">How Registration Works</h2>
+      </div>
+      <div class="steps-grid">
+        <div class="step"><div class="step-num">1</div><div class="step-label">Choose Type</div><div class="step-desc">Select Voter or Candidate registration</div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-label">Fill Details</div><div class="step-desc">Enter personal and government ID information</div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-label">Face Capture</div><div class="step-desc">Capture 5 face photos for biometric verification</div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-label">Admin Review</div><div class="step-desc">Election officer reviews and approves your application</div></div>
+      </div>
+    </div>
+  </section>
+ 
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <div class="footer-brand-logo">
+          <div class="footer-brand-icon">🛡️</div>
+          <div class="footer-brand-name">Elect<span>Reg</span></div>
+        </div>
+        <p>India's official face-verified electoral registration platform, operated under the supervision of the Election Commission of India.</p>
+        <div class="footer-seal">🔒 Government Secured Portal</div>
+      </div>
+      <div class="footer-col">
+        <h4>Registration</h4>
+        <ul>
+          <li><a href="#" onclick="openChoiceModal();return false;">→ Register as Voter</a></li>
+          <li><a href="#" onclick="openChoiceModal();return false;">→ Register as Candidate</a></li>
+          <li><a href="#">→ Check Application Status</a></li>
+          <li><a href="#">→ Download Voter Card</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Administration</h4>
+        <ul>
+          <li><a href="#" onclick="openAdminLogin();return false;">→ Management Portal</a></li>
+          <li><a href="#">→ Officer Guidelines</a></li>
+          <li><a href="#">→ Technical Support</a></li>
+          <li><a href="#">→ Privacy Policy</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2025 National Electoral Registration Portal. Government of India. All rights reserved.</p>
+      <p><a href="#">Accessibility</a> · <a href="#">Terms</a> · <a href="#">Privacy</a></p>
+    </div>
+  </footer>
+ 
+</div><!-- end .page-content -->
+ 
+<!-- ═══ GOVERNMENT STRIP — BOTTOM ═══ -->
+<div class="gov-strip">
+  <div class="gov-strip-left">
+    <svg class="gov-strip-emblem" viewBox="0 0 28 28" fill="none">
+      <circle cx="14" cy="14" r="13" stroke="#3d2200" stroke-width="1.5" fill="rgba(61,34,0,0.1)"/>
+      <path d="M14 4l2.5 5.5H22l-4.5 3.5 1.7 5.5L14 15.5l-5.2 3 1.7-5.5L6 9.5h5.5z" fill="#3d2200"/>
+    </svg>
+    <span>Government of India &nbsp;|&nbsp; Election Commission of India &nbsp;|&nbsp; National Electoral Registration Portal</span>
+  </div>
+  <div class="gov-strip-right">Portal ID: NERP-2025</div>
+</div>
+ 
+<!-- ═══ CHOICE MODAL — WITH BACK BUTTON ═══ -->
+<div class="modal-overlay" id="choiceModal">
+  <div class="choice-screen">
+ 
+    <!-- TOP BAR with back + close -->
+    <div class="choice-topbar">
+      <div class="choice-topbar-left">
+        <button class="choice-back-btn" onclick="closeChoiceModal()">← Back</button>
+      </div>
+      <div class="choice-topbar-tag">🇮🇳 National Electoral Portal</div>
+      <button class="choice-topbar-close" onclick="closeChoiceModal()" title="Close">✕</button>
+    </div>
+ 
+    <!-- BODY -->
+    <div class="choice-body">
+      <h2>Select Registration Type</h2>
+      <p>Choose the type of registration you wish to complete</p>
+      <div class="choice-grid">
+ 
+        <div class="choice-card voter-card" onclick="openForm('voter')">
+          <span class="card-type-badge">Voter</span>
+          <span class="card-icon">🗳️</span>
+          <div class="card-title">Voter</div>
+          <div class="card-desc">Register to cast your vote in upcoming elections.</div>
+          <div class="card-arrow">Register &nbsp;→</div>
+        </div>
+ 
+        <div class="choice-card candidate-card" onclick="openForm('candidate')">
+          <span class="card-type-badge">Candidate</span>
+          <span class="card-icon">🏛️</span>
+          <div class="card-title">Candidate</div>
+          <div class="card-desc">Register to stand for election in your constituency.</div>
+          <div class="card-arrow">Register &nbsp;→</div>
+        </div>
+ 
+      </div>
+    </div>
+ 
+    <!-- FOOTER NOTE -->
+    <div class="choice-footer">
+      🔒 &nbsp;By registering, you confirm all information is accurate and legally valid.
+    </div>
+ 
+  </div>
+</div>
+ 
+<!-- ═══ REGISTRATION FORM MODAL ═══ -->
+<div class="modal-overlay" id="formModal">
+  <div class="modal">
+    <div class="modal-topbar">
+      <div class="modal-topbar-accent"></div>
+      <div class="modal-topbar-content">
+        <div class="modal-topbar-left">
+          <h2 id="formTitle" class="modal-topbar">Registration Form</h2>
+          <span class="badge" id="formBadge"></span>
+        </div>
+        <button class="btn-back" onclick="goBack()">← Back to Options</button>
+      </div>
+    </div>
+ 
+    <div class="form-grid">
+      <div class="field full"><label>Full Name</label><input id="name" type="text" placeholder="As per government ID" required></div>
+      <div class="field"><label>Email Address</label><input id="email" type="email" placeholder="official@email.com" required></div>
+      <div class="field"><label>Mobile Number</label><input id="phone" type="tel" placeholder="10-digit number" required></div>
+      <div class="field full"><label>Government ID Number</label><input id="govid" type="text" placeholder="Aadhaar / Voter ID / Passport No." required></div>
+      <div class="field full" id="partyField" style="display:none;"><label>Party</label><input id="party" type="text" placeholder="Party affiliation and constituency name"></div>
+    </div>
+ 
+    <div class="camera-wrap">
+      <div class="camera-hdr">
+        <span class="camera-title">📷 Biometric Face Capture</span>
+        <span class="camera-step-badge" id="captureStep">0 / 5 photos</span>
+      </div>
+      <video id="video" autoplay playsinline></video>
+      <div class="preview-row" id="previewContainer"></div>
+      <p class="capture-hint" id="captureHint">Please start the camera and capture 5 clear face photographs</p>
+      <div class="camera-btns">
+        <button class="btn-cam" onclick="startCamera()">📷 Start Camera</button>
+        <button class="btn-cam" onclick="capture()">⏺ Capture Photos</button>
+      </div>
+    </div>
+ 
+    <div class="success-msg" id="successMsg">✅ Registration Submitted Successfully. Awaiting admin verification.</div>
+    <button id="registerBtn" class="btn-submit" onclick="submitForm()" disabled>Submit Registration Application</button>
+    <p style="font-size:11px;color:var(--gray-d);text-align:center;margin-top:12px;">All data is encrypted and stored securely as per IT Act, 2000.</p>
+  </div>
+</div>
+ 
+<!-- ═══ SECURE ADMIN LOGIN ═══ -->
+<div class="modal-overlay" id="adminLoginModal">
+  <div class="login-shell">
+    <div class="login-header">
+      <div class="login-emblem">🔐</div>
+      <div class="login-title">Administrative Portal</div>
+      <div class="login-sub">National Electoral Registration Portal — Restricted Access</div>
+    </div>
+    <div class="login-body">
+      <div class="security-indicators">
+        <div class="sec-indicator"><span class="sec-dot"></span>SSL Active</div>
+        <div class="sec-indicator"><span class="sec-dot"></span>Session Secured</div>
+        <div class="sec-indicator"><span class="sec-dot"></span>3 Attempts Max</div>
+      </div>
+      <div class="attempt-meter">
+        <div class="attempt-label"><span>Login Security</span><span id="attemptText">3 attempts remaining</span></div>
+        <div class="attempt-bar"><div class="attempt-fill" id="attemptFill"></div></div>
+      </div>
+      <div class="login-field">
+        <label>Officer Username</label>
+        <div class="login-input-wrap">
+          <span class="field-icon">👤</span>
+          <input id="adminUser" type="text" placeholder="Enter username" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
+        </div>
+      </div>
+      <div class="login-field">
+        <label>Access Password</label>
+        <div class="login-input-wrap">
+          <span class="field-icon">🔑</span>
+          <input id="adminPass" type="password" placeholder="Enter password" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
+        </div>
+      </div>
+      <div class="login-err" id="loginErr"></div>
+      <div class="login-lockout" id="loginLockout">⛔ Account locked. Too many failed attempts. Please wait <span id="lockTimer">30</span>s.</div>
+      <button class="btn-login" id="loginBtn" onclick="doLogin()">🔓 &nbsp;Sign In Securely</button>
+      <div class="login-footer">
+        <span>🔒 Encrypted Connection</span>
+        <button class="btn-cancel" onclick="closeAdminLogin()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ═══ ADMIN PORTAL ═══ -->
+<div class="portal-overlay" id="adminPortal">
+  <div class="portal-topbar">
+    <div class="portal-topbar-inner">
+      <div class="portal-topbar-left">
+        <a class="portal-logo" href="#">
+          <div class="portal-logo-icon">🛡️</div>
+          <span class="portal-logo-text">ElectReg</span>
+        </a>
+        <div class="portal-divider"></div>
+        <span class="portal-module-name">Administration Console</span>
+      </div>
+      <div class="portal-topbar-right">
+        <div class="admin-pill">
+          <div class="admin-avatar">A</div>
+          Admin Officer
+        </div>
+        <button class="btn-logout" onclick="logout()">⬡ Logout</button>
+      </div>
+    </div>
+  </div>
+ 
+  <div class="portal-layout">
+    <aside class="portal-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Navigation</div>
+        <div class="sidebar-item active" onclick="showDash()"><span class="sidebar-item-icon">🏛️</span> Dashboard</div>
+        <div class="sidebar-item" onclick="openMgmt('voter')"><span class="sidebar-item-icon">🗳️</span> Voters</div>
+        <div class="sidebar-item" onclick="openMgmt('candidate')"><span class="sidebar-item-icon">👤</span> Candidates</div>
+      </div>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Quick Stats</div>
+        <div class="sidebar-stat"><span>Total Voters</span><span class="sidebar-stat-num" id="sb-vTotal">0</span></div>
+        <div class="sidebar-stat"><span>Total Candidates</span><span class="sidebar-stat-num" id="sb-cTotal">0</span></div>
+        <div class="sidebar-stat"><span>Pending Review</span><span class="sidebar-stat-num" id="sb-pending" style="color:var(--amber-l)">0</span></div>
+      </div>
+    </aside>
+ 
+    <main class="portal-main">
+      <div id="dashView">
+        <div class="dash-header">
+          <div class="dash-breadcrumb">ElectReg <span>/</span> Administration <span>/</span> Dashboard</div>
+          <div class="dash-title">Management Dashboard</div>
+          <div class="dash-sub">Review and manage all electoral registrations</div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi-card total"><div class="kpi-label">Total Registrations</div><div class="kpi-num" id="kpiTotal">0</div><div class="kpi-sub">All types combined</div></div>
+          <div class="kpi-card pending"><div class="kpi-label">Pending Review</div><div class="kpi-num" id="kpiPending">0</div><div class="kpi-sub">Awaiting decision</div></div>
+          <div class="kpi-card accepted"><div class="kpi-label">Accepted</div><div class="kpi-num" id="kpiAccepted">0</div><div class="kpi-sub">Approved registrations</div></div>
+          <div class="kpi-card rejected"><div class="kpi-label">Rejected</div><div class="kpi-num" id="kpiRejected">0</div><div class="kpi-sub">Declined registrations</div></div>
+        </div>
+        <div class="mgmt-section-grid">
+          <div class="mgmt-section-card blue" onclick="openMgmt('voter')">
+            <div class="mgmt-card-top">
+              <div class="mgmt-card-icon-wrap">
+                <div class="mgmt-card-icon">🗳️</div>
+                <div><div class="mgmt-card-count" id="dVoterTotal">0</div><div class="mgmt-card-label">Voter Registrations</div></div>
+              </div>
+              <div class="mgmt-card-arrow">→</div>
+            </div>
+            <div class="mgmt-card-bottom">
+              <div class="mgmt-card-stat"><span class="stat-dot p"></span><span class="stat-val" id="dVPend">0</span>&nbsp;Pending</div>
+              <div class="mgmt-card-stat"><span class="stat-dot a"></span><span class="stat-val" id="dVAcc">0</span>&nbsp;Accepted</div>
+              <div class="mgmt-card-stat"><span class="stat-dot r"></span><span class="stat-val" id="dVRej">0</span>&nbsp;Rejected</div>
+            </div>
+          </div>
+          <div class="mgmt-section-card green" onclick="openMgmt('candidate')">
+            <div class="mgmt-card-top">
+              <div class="mgmt-card-icon-wrap">
+                <div class="mgmt-card-icon">🏛️</div>
+                <div><div class="mgmt-card-count" id="dCandTotal">0</div><div class="mgmt-card-label">Candidate Registrations</div></div>
+              </div>
+              <div class="mgmt-card-arrow">→</div>
+            </div>
+            <div class="mgmt-card-bottom">
+              <div class="mgmt-card-stat"><span class="stat-dot p"></span><span class="stat-val" id="dCPend">0</span>&nbsp;Pending</div>
+              <div class="mgmt-card-stat"><span class="stat-dot a"></span><span class="stat-val" id="dCAcc">0</span>&nbsp;Accepted</div>
+              <div class="mgmt-card-stat"><span class="stat-dot r"></span><span class="stat-val" id="dCRej">0</span>&nbsp;Rejected</div>
+            </div>
+          </div>
+        </div>
+        <div class="recent-section">
+          <div class="recent-hdr">
+            <div class="recent-title">Recent Activity</div>
+            <span class="recent-badge">Last 24 hours</span>
+          </div>
+          <div class="activity-list" id="activityList"></div>
+        </div>
+      </div>
+ 
+      <div id="mgmtView" class="mgmt-view">
+        <div class="mgmt-topbar">
+          <button class="btn-back-dash" onclick="showDash()">← Dashboard</button>
+          <div class="mgmt-view-title" id="mgmtTitle">Voters</div>
+          <span class="mgmt-chip" id="mgmtChip"></span>
+        </div>
+        <div class="filter-bar">
+          <div class="filter-tabs">
+            <div class="ftab active" onclick="setFilter('all',this)">All</div>
+            <div class="ftab" onclick="setFilter('pending',this)">Pending</div>
+            <div class="ftab" onclick="setFilter('accepted',this)">Accepted</div>
+            <div class="ftab" onclick="setFilter('rejected',this)">Rejected</div>
+          </div>
+          <span class="filter-count" id="filterCount"></span>
+        </div>
+        <div class="reg-grid" id="regGrid"></div>
+      </div>
+    </main>
+  </div>
+</div>
+ 
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+ 
+<script>
+/* ═══════════════ DATA ═══════════════ */
+const db = {
+  voter: [],
+  candidate: []
+};
+let autoCaptureInterval = null;
+let isCapturing = false;
+let capturedImages = [];
+let currentType = "";
+let currentStream = null;
+
+async function loadData(){
+
+  try{
+
+    console.log("Loading voters...");
+
+    const votersResponse = await fetch(
+      "http://127.0.0.1:5000/get_voters"
+    );
+
+    console.log("Voters status:", votersResponse.status);
+
+    const votersText = await votersResponse.text();
+
+    console.log("Voters raw:", votersText);
+
+    db.voter = JSON.parse(votersText);
+
+    console.log("Loading candidates...");
+
+    const candidateResponse = await fetch(
+      "http://127.0.0.1:5000/get_candidates"
+    );
+
+    console.log("Candidates status:", candidateResponse.status);
+
+    const candidateText = await candidateResponse.text();
+
+    console.log("Candidates raw:", candidateText);
+
+    db.candidate = JSON.parse(candidateText);
+
+    console.log(db);
+
+    refreshAll();
+
+    renderList();
+
+  }catch(err){
+
+    console.log("LOAD ERROR:", err);
+
+    alert(err);
+
+    showToast(
+      "Failed to load data",
+      "error"
+    );
+  }
+}
+
+let curType='voter', curFilter='all';
+ 
+/* ═══════════════ REGISTRATION ═══════════════ */
+let regType='voter', imgs=[], capCount=0, camStream=null;
+ 
+function openChoiceModal(){ document.getElementById("choiceModal").classList.add("active"); }
+function closeChoiceModal(){
+  stopCam();
+  document.getElementById("choiceModal").classList.remove("active");
+}
+function openForm(t){
+
+  currentType = t;
+
+  console.log("Selected Type:", currentType);
+
+  capturedImages = [];
+
+  document.getElementById(
+    "registerBtn"
+  ).disabled = true;
+
+  document.getElementById(
+    "choiceModal"
+  ).classList.remove("active");
+
+  document.getElementById(
+    "formModal"
+  ).classList.add("active");
+
+  const isC = t === 'candidate';
+
+  document.getElementById(
+    "formTitle"
+  ).textContent =
+    isC
+    ? "Candidate Registration"
+    : "Voter Registration";
+
+  const b =
+    document.getElementById("formBadge");
+
+  b.textContent =
+    isC
+    ? "Candidate"
+    : "Voter";
+
+  b.className =
+    "badge " +
+    (isC
+      ? "badge-candidate"
+      : "badge-voter");
+
+  document.getElementById(
+    "partyField"
+  ).style.display =
+    isC
+    ? "block"
+    : "none";
+
+  document.getElementById(
+    "registerBtn"
+  ).disabled = true;
+
+  document.getElementById(
+    "successMsg"
+  ).style.display = "none";
+
+  document.getElementById(
+    "previewContainer"
+  ).innerHTML = "";
+
+  document.getElementById(
+    "video"
+  ).style.display = "none";
+
+  document.getElementById(
+    "captureHint"
+  ).textContent =
+    "Please start the camera and capture 5 clear face photographs";
+
+  document.getElementById(
+    "captureStep"
+  ).textContent =
+    "0 / 5 photos";
+
+  document.getElementById(
+    "video"
+  ).srcObject = null;
+}
+ 
+function goBack(){
+  stopCam();
+  document.getElementById("formModal").classList.remove("active");
+  document.getElementById("choiceModal").classList.add("active");
+  resetForm();
+}
+
+async function startCamera(){
+
+    currentStream =
+        await navigator.mediaDevices.getUserMedia({
+            video: true
+        });
+
+    const video =
+        document.getElementById("video");
+
+    video.style.display = "block";
+
+    video.srcObject = currentStream;
+}
+function stopCamera() {
+
+    const video = document.getElementById("video");
+
+    if(currentStream){
+
+        currentStream.getTracks().forEach(track => {
+            track.stop();
+        });
+
+        video.srcObject = null;
+
+        currentStream = null;
+    }
+
+    video.pause();
+
+    video.style.display = "none";
+}
+
+
+async function capture(){
+
+    const video =
+        document.getElementById("video");
+
+    if(video.readyState !== 4){
+
+        showToast(
+            "Wait for camera...",
+            "warn"
+        );
+
+        return;
+    }
+
+    capturedImages = [];
+
+    document.getElementById(
+        "previewContainer"
+    ).innerHTML = "";
+
+    for(let i=0;i<5;i++){
+
+        await new Promise(r=>setTimeout(r,1000));
+
+        const canvas =
+            document.createElement("canvas");
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        const ctx =
+            canvas.getContext("2d");
+
+        ctx.drawImage(
+            video,
+            0,
+            0
+        );
+
+        const img =
+            canvas.toDataURL(
+                "image/jpeg",
+                1.0
+            );
+
+        console.log(
+            "Image Size:",
+            img.length
+        );
+
+        capturedImages.push(img);
+
+        const preview =
+            document.createElement("img");
+
+        preview.src = img;
+
+        document.getElementById(
+            "previewContainer"
+        ).appendChild(preview);
+
+        document.getElementById(
+            "captureStep"
+        ).innerText =
+        `${i+1} / 5 photos`;
+    }
+
+    document.getElementById(
+        "registerBtn"
+    ).disabled = false;
+
+    showToast(
+        "Face Capture Complete",
+        "success"
+    );
+}
+async function submitForm() {
+
+    const btn = document.getElementById("registerBtn");
+
+    btn.disabled = true;
+    btn.innerHTML = "Submitting...";
+
+    try {
+
+        const payload = {
+
+            name: document.getElementById("name").value,
+
+            email: document.getElementById("email").value,
+
+            phone: document.getElementById("phone").value,
+
+            voter_id: document.getElementById("govid").value,
+
+            images: capturedImages
+        };
+
+        // candidate registration
+        if(currentType === "candidate"){
+
+            payload.party =
+                document.getElementById("party").value;
+        }
+
+        const url =
+            currentType === "candidate"
+            ? "http://127.0.0.1:5000/register_candidate"
+            : "http://127.0.0.1:5000/register";
+
+        const response = await fetch(url, {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+
+        console.log(result);
+
+        if(result.success){
+
+            // success message
+            document.getElementById(
+                "successMsg"
+            ).style.display = "block";
+
+            btn.innerHTML =
+                "Submitted Successfully";
+
+            // stop camera
+            stopCamera();
+
+            showToast(
+                "Registration submitted successfully",
+                "success"
+            );
+
+            setTimeout(() => {
+
+                // close modal
+                closeFormModal();
+
+                // clear images
+                capturedImages = [];
+
+                // clear previews
+                document.getElementById(
+                    "previewContainer"
+                ).innerHTML = "";
+
+                // reset counter
+                document.getElementById(
+                    "captureStep"
+                ).innerText = "0 / 5 photos";
+
+                // hide success msg
+                document.getElementById(
+                    "successMsg"
+                ).style.display = "none";
+
+                // reset form
+                document.getElementById("name").value = "";
+                document.getElementById("email").value = "";
+                document.getElementById("phone").value = "";
+                document.getElementById("govid").value = "";
+
+                const party =
+                    document.getElementById("party");
+
+                if(party){
+                    party.value = "";
+                }
+
+                // reset button
+                btn.disabled = true;
+
+                btn.innerHTML =
+                    "Submit Registration Application";
+
+            },2000);
+
+        } else {
+
+            alert(
+                result.msg ||
+                result.error ||
+                "Registration Failed"
+            );
+
+            btn.disabled = false;
+
+            btn.innerHTML =
+                "Submit Registration Application";
+            stopCamera();
+        }
+
+    } catch(err){
+
+        console.log(err);
+        stopCamera();
+        alert("Backend connection failed");
+
+        btn.disabled = false;
+
+        btn.innerHTML =
+            "Submit Registration Application";
+        
+    }
+}
+function resetForm(){
+  ["name","email","phone","govid","party"].forEach(id=>{const e=document.getElementById(id);if(e)e.value="";});
+  imgs=[];capCount=0;document.getElementById("previewContainer").innerHTML="";document.getElementById("video").style.display="none";
+  document.getElementById("captureHint").textContent="Please start the camera and capture 5 clear face photographs";
+  document.getElementById("captureStep").textContent="0 / 5 photos";
+}
+function closeFormModal(){
+
+    document
+        .getElementById("formModal")
+        .classList.remove("active");
+
+    document.body.style.overflow = "auto";
+}
+
+function closeChoiceModal(){
+
+    document
+        .getElementById("choiceModal")
+        .classList.remove("active");
+
+    document.body.style.overflow = "auto";
+}
+
+function goBack(){
+
+    closeFormModal();
+
+    document
+        .getElementById("choiceModal")
+        .classList.add("active");
+}
+/* ═══════════════ SECURE LOGIN ═══════════════ */
+const CREDS={u:"admin",p:"electreg123"};
+let loginAttempts=0, maxAttempts=3, lockTimer=null;
+ 
+function openAdminLogin(){
+  if(lockTimer)return;
+  document.getElementById("adminUser").value="";
+  document.getElementById("adminPass").value="";
+  document.getElementById("loginErr").style.display="none";
+  document.getElementById("loginLockout").style.display="none";
+  updateAttemptMeter();
+  document.getElementById("adminLoginModal").classList.add("active");
+  setTimeout(()=>document.getElementById("adminUser").focus(),120);
+}
+function closeAdminLogin(){ document.getElementById("adminLoginModal").classList.remove("active"); }
+ 
+function updateAttemptMeter(){
+  const rem=maxAttempts-loginAttempts;
+  const pct=(rem/maxAttempts)*100;
+  const fill=document.getElementById("attemptFill");
+  fill.style.width=pct+"%";
+  fill.className="attempt-fill"+(rem<=1?" danger":rem<=2?" warn":"");
+  document.getElementById("attemptText").textContent=rem+" attempt"+(rem!==1?"s":"")+" remaining";
+}
+ 
+function doLogin(){
+  if(loginAttempts>=maxAttempts)return;
+  const u=document.getElementById("adminUser").value.trim();
+  const p=document.getElementById("adminPass").value;
+  if(u===CREDS.u&&p===CREDS.p){
+    loginAttempts=0;
+    closeAdminLogin();
+    launchPortal();
+  } else {
+    loginAttempts++;
+    updateAttemptMeter();
+    const rem=maxAttempts-loginAttempts;
+    const err=document.getElementById("loginErr");
+    err.textContent="❌ Invalid credentials. "+rem+" attempt"+(rem!==1?"s":"")+" remaining.";
+    err.style.display="block";
+    document.getElementById("adminPass").value="";
+    document.getElementById("adminPass").focus();
+    if(loginAttempts>=maxAttempts){
+      document.getElementById("loginBtn").disabled=true;
+      document.getElementById("loginErr").style.display="none";
+      document.getElementById("loginLockout").style.display="block";
+      let sec=30;
+      document.getElementById("lockTimer").textContent=sec;
+      lockTimer=setInterval(()=>{
+        sec--;
+        document.getElementById("lockTimer").textContent=sec;
+        if(sec<=0){
+          clearInterval(lockTimer);lockTimer=null;
+          loginAttempts=0;
+          document.getElementById("loginBtn").disabled=false;
+          document.getElementById("loginLockout").style.display="none";
+          document.getElementById("loginErr").style.display="none";
+          updateAttemptMeter();
+        }
+      },1000);
+    }
+  }
+}
+ 
+/* ═══════════════ PORTAL ═══════════════ */
+function launchPortal(){
+  refreshAll();
+  document.getElementById("dashView").style.display="block";
+  document.getElementById("mgmtView").classList.remove("active");
+  document.getElementById("adminPortal").classList.add("active");
+  document.getElementById("adminPortal").scrollTop=0;
+  renderActivity();
+}
+ 
+function logout(){
+  document.getElementById("adminPortal").classList.remove("active");
+  showToast("Logged out securely","success");
+}
+ 
+function showDash(){
+  document.getElementById("mgmtView").classList.remove("active");
+  document.getElementById("dashView").style.display="block";
+  refreshAll(); renderActivity();
+  document.querySelectorAll(".sidebar-item").forEach(s=>s.classList.remove("active"));
+  document.querySelectorAll(".sidebar-item")[0].classList.add("active");
+}
+ 
+function refreshAll(){
+  const v=db.voter,c=db.candidate,all=[...v,...c];
+  const tp=all.filter(r=>r.status==='pending').length;
+  const ta=all.filter(r=>r.status==='accepted').length;
+  const tr=all.filter(r=>r.status==='rejected').length;
+  document.getElementById("kpiTotal").textContent=all.length;
+  document.getElementById("kpiPending").textContent=tp;
+  document.getElementById("kpiAccepted").textContent=ta;
+  document.getElementById("kpiRejected").textContent=tr;
+  document.getElementById("dVoterTotal").textContent=v.length;
+  document.getElementById("dVPend").textContent=v.filter(r=>r.status==='pending').length;
+  document.getElementById("dVAcc").textContent=v.filter(r=>r.status==='accepted').length;
+  document.getElementById("dVRej").textContent=v.filter(r=>r.status==='rejected').length;
+  document.getElementById("dCandTotal").textContent=c.length;
+  document.getElementById("dCPend").textContent=c.filter(r=>r.status==='pending').length;
+  document.getElementById("dCAcc").textContent=c.filter(r=>r.status==='accepted').length;
+  document.getElementById("dCRej").textContent=c.filter(r=>r.status==='rejected').length;
+  document.getElementById("sb-vTotal").textContent=v.length;
+  document.getElementById("sb-cTotal").textContent=c.length;
+  document.getElementById("sb-pending").textContent=tp;
+}
+ 
+function renderActivity(){
+  const all=[...db.voter,...db.candidate].slice(0,5);
+  const sc={pending:'var(--amber-l)',accepted:'var(--emerald-xl)',rejected:'var(--red-l)'};
+  document.getElementById("activityList").innerHTML=all.map(r=>`
+    <div class="activity-item">
+      <div class="activity-dot" style="background:${sc[r.status]}"></div>
+      <div class="activity-text"><strong>${r.name}</strong> registered as ${r.party?'Candidate':'Voter'} — Status: <strong style="color:${sc[r.status]}">${r.status.charAt(0).toUpperCase()+r.status.slice(1)}</strong></div>
+      <div class="activity-time">${r.time||'—'}</div>
+    </div>`).join('');
+}
+ 
+function openMgmt(type){
+  curType=type;curFilter='all';
+  const isC=type==='candidate';
+  document.getElementById("mgmtTitle").textContent=isC?"Candidates":"Voters";
+  const chip=document.getElementById("mgmtChip");
+  chip.textContent=db[type].length+" registered";
+  chip.className="mgmt-chip "+(isC?"green":"blue");
+  document.getElementById("dashView").style.display="none";
+  document.getElementById("mgmtView").classList.add("active");
+  document.querySelectorAll(".ftab").forEach(t=>t.classList.remove("active"));
+  document.querySelectorAll(".ftab")[0].classList.add("active");
+  document.querySelectorAll(".sidebar-item").forEach((s,i)=>{s.classList.remove("active");if((!isC&&i===1)||(isC&&i===2))s.classList.add("active");});
+  renderList();
+}
+ 
+function setFilter(f,el){
+  curFilter=f;
+  document.querySelectorAll(".ftab").forEach(t=>t.classList.remove("active"));
+  el.classList.add("active");
+  renderList();
+}
+ 
+function renderList(){
+  const grid=document.getElementById("regGrid");
+  const isC=curType==='candidate';
+  let list=db[curType];
+  if(curFilter!=='all') list=list.filter(r=>r.status===curFilter);
+  document.getElementById("filterCount").textContent=list.length+" record"+(list.length!==1?"s":"");
+  if(!list.length){
+    grid.innerHTML=`<div class="empty-state"><div class="ei">${isC?"🏛️":"🗳️"}</div><h3>No ${curFilter==='all'?'':curFilter+' '}${curType} registrations found</h3><p>Submissions will appear here once received.</p></div>`;
+    return;
+  }
+  grid.innerHTML=list.map(r=>{
+    const initials=r.name.split(' ').map(w=>w[0]||'').join('').toUpperCase().slice(0,2);
+    const sClass={pending:'s-pending',accepted:'s-accepted',rejected:'s-rejected'}[r.status];
+    const ip=r.status==='pending';
+    return `<div class="reg-card">
+      <div class="reg-avatar ${isC?'green':'blue'}">${initials}</div>
+      <div class="reg-info">
+        <div class="reg-name">${r.name}</div>
+        <div class="reg-meta">${r.email} · ${r.phone}</div>
+        ${r.party?`<div class="reg-party">🏛️ ${r.party}</div>`:''}
+        <div class="reg-id-row">ID: ${r.govid} · Ref# ${r.id}</div>
+      </div>
+      <span class="reg-status-pill ${sClass}">${r.status.toUpperCase()}</span>
+      <div class="reg-btns">
+        <button class="act-btn accept-btn" ${!ip?'disabled':''} onclick="${isC ? `updateCandidateStatus('${r.id}','accepted')` : `decide('${r.id}','accepted')`}">✓ Approve</button>
+
+       <button class="act-btn reject-btn" ${!ip?'disabled':''} onclick="${isC ? `updateCandidateStatus('${r.id}','rejected')` : `decide('${r.id}','rejected')`}">✕ Reject</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+ 
+function decide(id,status){
+
+  const rec = db[curType].find(r=>r.id===id);
+  if(!rec) return;
+
+  // 🔥 CALL BACKEND
+  fetch("http://127.0.0.1:5000/update_status", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({
+      voter_id: rec.govid,   // IMPORTANT
+      status: status
+    })
+  })
+  .then(res => res.json())
+  .then(data => {
+    if(data.success){
+
+      rec.status = status; // update UI
+
+      showToast(
+        status==='accepted' ? `✓ ${rec.name} approved` : `✕ ${rec.name} rejected`,
+        status==='accepted' ? 'success' : 'error'
+      );
+      loadData();
+
+    } else {
+      showToast("DB update failed","error");
+    }
+  })
+  .catch(()=>{
+    showToast("Backend not running","error");
+  });
+}
+
+async function updateCandidateStatus(id, status) {
+
+    const response = await fetch(
+        "http://127.0.0.1:5000/update_candidate_status",
+        {
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                voter_id: id,
+                status: status
+            })
+        }
+    );
+
+    const data = await response.json();
+
+    if(data.success){
+        alert("Candidate status updated");
+        loadData();
+    }
+}
+/* ═══════════════ TOAST ═══════════════ */
+let tTimer=null;
+function showToast(msg,type){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.className="toast "+type+" show";
+  clearTimeout(tTimer);
+  tTimer=setTimeout(()=>t.className="toast",3000);
+}
+window.onload = () => {
+
+  loadData();
+};
+</script>
+</body>
+</html>
