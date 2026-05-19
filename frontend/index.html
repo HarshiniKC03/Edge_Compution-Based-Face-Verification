@@ -1705,6 +1705,12 @@ function showToast(msg,type){
 window.onload = () => {
 
   loadData();
+  setInterval(() => {
+
+    loadData();
+
+  }, 3000);
+  
 };
 </script>
 </body>

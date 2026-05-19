@@ -9,6 +9,8 @@ import pickle
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import base64
+from cancelable_transform import create_cancelable_template
+import hashlib
 
 # ================= HIDE INSIGHTFACE LOGS =================
 original_stdout = sys.stdout
@@ -29,8 +31,6 @@ sys.stderr = original_stderr
 # ================= APP =================
 app = Flask(__name__)
 CORS(app)
-
-P = np.load("projection_matrix.npy")
 
 # ================= DB =================
 def connect_db():
@@ -56,6 +56,8 @@ def init_db():
         voter_id TEXT PRIMARY KEY,
 
         template BLOB,
+                   
+        user_salt TEXT,
 
         has_voted INTEGER DEFAULT 0,
 
@@ -80,6 +82,8 @@ def init_db():
         party TEXT,
 
         template BLOB,
+                   
+        user_salt TEXT,
 
         status TEXT DEFAULT 'pending'
     )
@@ -133,28 +137,50 @@ def register():
             face = faces[0]
 
             emb = faces[0].embedding
+
             emb = emb / np.linalg.norm(emb)
-            template = np.dot(P, emb)
+
+            DEVICE_KEY = "EDGE_DEVICE_SECRET"
+
+            user_salt = hashlib.sha256(
+            voter_id.encode()
+            ).hexdigest()
+
+            template = create_cancelable_template(
+              emb,
+              DEVICE_KEY,
+              user_salt
+            )
+
             templates.append(template)
 
         if len(templates) <3:
             return jsonify({"success": False, "msg": "Face capture failed"})
 
-        final_template = np.mean(templates, axis=0)
+        final_template = np.array(templates).mean(axis=0)
+
+        final_template = np.where(
+           final_template > 0.5,
+              1,
+              0
+        )
+
+        final_template = final_template.astype(np.uint8)
 
         conn = connect_db()
         cursor = conn.cursor()
 
         cursor.execute("""
         INSERT OR REPLACE INTO voters
-        (name, email, phone, voter_id, template, has_voted, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        (name, email, phone, voter_id, template, user_salt, has_voted, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             name,
             email,
             phone,
             voter_id,
             pickle.dumps(final_template),
+            user_salt,
             0,
             "pending"
         ))
@@ -188,13 +214,15 @@ def verify():
             return jsonify({"success": False, "msg": "Show one face"})
 
         emb = faces[0].embedding
+
         emb = emb / np.linalg.norm(emb)
-        input_template = np.dot(P, emb)
+
+        DEVICE_KEY = "EDGE_DEVICE_SECRET"
 
         conn = connect_db()
         cursor = conn.cursor()
 
-        cursor.execute("SELECT voter_id, name, template, status FROM voters")
+        cursor.execute("SELECT voter_id, name, template, user_salt, status FROM voters")
         users = cursor.fetchall()
         conn.close()
 
@@ -202,11 +230,20 @@ def verify():
         best_match = None
 
         for user in users:
-            voter_id, name, db_template_blob, status = user
+            voter_id, name, db_template_blob, user_salt, status = user
 
             db_template = pickle.loads(db_template_blob)
 
-            score = cosine_similarity(input_template, db_template)
+            query_template = create_cancelable_template(
+              emb,
+              DEVICE_KEY,
+              user_salt
+            )
+
+            score = cosine_similarity(
+              query_template,
+              db_template
+            )
 
             if score > best_score:
                 best_score = score
@@ -400,7 +437,17 @@ def register_candidate():
 
             emb = emb / np.linalg.norm(emb)
 
-            template = np.dot(P, emb)
+            DEVICE_KEY = "EDGE_DEVICE_SECRET"
+
+            user_salt = hashlib.sha256(
+              voter_id.encode()
+            ).hexdigest()
+
+            template = create_cancelable_template(
+                emb,
+                DEVICE_KEY,
+                user_salt
+            )
 
             templates.append(template)
 
@@ -411,10 +458,17 @@ def register_candidate():
                 "msg": "Face capture failed"
             })
 
-        final_template = np.mean(
-            templates,
-            axis=0
+        final_template = np.array(
+             templates
+        ).mean(axis=0)
+
+        final_template = np.where(
+            final_template > 0.5,
+            1,
+            0
         )
+
+        final_template = final_template.astype(np.uint8)
 
         conn = connect_db()
 
@@ -429,10 +483,11 @@ def register_candidate():
             voter_id,
             party,
             template,
+            user_salt,
             status
         )
 
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             name,
             email,
@@ -440,6 +495,7 @@ def register_candidate():
             voter_id,
             party,
             pickle.dumps(final_template),
+            user_salt,
             "pending"
         ))
 

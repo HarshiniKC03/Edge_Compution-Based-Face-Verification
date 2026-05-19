@@ -1,5 +1,7 @@
 import os
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
+from cancelable_transform import create_cancelable_template
+import hashlib
 
 import cv2
 import numpy as np
@@ -10,8 +12,6 @@ import insightface
 # ================= MODEL =================
 model = insightface.app.FaceAnalysis(name="buffalo_l", providers=['CPUExecutionProvider'])
 model.prepare(ctx_id=0, det_size=(160,160))
-
-P = np.load("projection_matrix.npy")
 
 # ================= DB =================
 conn = sqlite3.connect("voters.db")
@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS voters (
     voter_id TEXT PRIMARY KEY,
 
     template BLOB,
+      
+    user_salt TEXT,
 
     has_voted INTEGER DEFAULT 0,
 
@@ -52,6 +54,8 @@ CREATE TABLE IF NOT EXISTS candidates (
     party TEXT,
 
     template BLOB,
+               
+    user_salt TEXT,
 
     status TEXT DEFAULT 'pending'
 )
@@ -88,7 +92,22 @@ while True:
         emb = face.embedding
         emb = emb / np.linalg.norm(emb)
 
-        template = np.dot(P, emb)
+        # ================= CANCELABLE BIOMETRICS =================
+
+        DEVICE_KEY = "EDGE_DEVICE_SECRET"
+
+        # user specific salt
+        user_salt = hashlib.sha256(
+               voter_id.encode()
+        ).hexdigest()
+
+        # generate protected template
+        template = create_cancelable_template(
+        emb,
+        DEVICE_KEY,
+        user_salt
+        )
+
         templates.append(template)
 
         box = face.bbox.astype(int)
@@ -118,19 +137,25 @@ if len(templates) < 5:
     exit()
 
 # ================= FINAL TEMPLATE =================
-final_template = np.mean(templates, axis=0)
+final_template = np.array(templates).mean(axis=0)
+
+# binary template
+final_template = np.where(final_template > 0.5, 1, 0)
+
+final_template = final_template.astype(np.uint8)
 
 # ================= SAVE =================
 cursor.execute("""
 INSERT OR REPLACE INTO voters 
-(name, email, phone, voter_id, template, has_voted, status)
-VALUES (?, ?, ?, ?, ?, ?, ?)
+(name, email, phone, voter_id, template, user_salt, has_voted, status)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 """, (
     name,
     email,
     phone,
     voter_id,
     pickle.dumps(final_template),   # ✅ stored as BLOB
+    user_salt,
     0,
     "pending"
 ))
