@@ -27,8 +27,9 @@ MODEL_MAPPING = {
 
 class Detection:
     def __init__(self):
-        caffemodel = "./resources/detection_model/Widerface-RetinaFace.caffemodel"
-        deploy = "./resources/detection_model/deploy.prototxt"
+        deploy = r"C:\Users\harsh\OneDrive\Desktop\PROJECT\Silent-Face-Anti-Spoofing-master\resources\detection_model\deploy.prototxt"
+
+        caffemodel = r"C:\Users\harsh\OneDrive\Desktop\PROJECT\Silent-Face-Anti-Spoofing-master\resources\detection_model\Widerface-RetinaFace.caffemodel"
         self.detector = cv2.dnn.readNetFromCaffe(deploy, caffemodel)
         
         self.detector_confidence = 0.6
@@ -58,40 +59,53 @@ class AntiSpoofPredict(Detection):
                                    if torch.cuda.is_available() else "cpu")
 
     def _load_model(self, model_path):
-        # define model
-        model_name = os.path.basename(model_path)
-        h_input, w_input, model_type, _ = parse_model_name(model_name)
-        self.kernel_size = get_kernel(h_input, w_input,)
-        self.model = MODEL_MAPPING[model_type](conv6_kernel=self.kernel_size).to(self.device)
 
-        # load model weight
-        state_dict = torch.load(model_path, map_location=self.device)
-        keys = iter(state_dict)
-        first_layer_name = keys.__next__()
-        if first_layer_name.find('module.') >= 0:
-            from collections import OrderedDict
-            new_state_dict = OrderedDict()
-            for key, value in state_dict.items():
-                name_key = key[7:]
-                new_state_dict[name_key] = value
-            self.model.load_state_dict(new_state_dict)
-        else:
-            self.model.load_state_dict(state_dict)
-        return None
+      model_name = os.path.basename(model_path)
+      h_input, w_input, model_type, _ = parse_model_name(model_name)
 
-    def predict(self, img, model_path):
-        test_transform = trans.Compose([
-            trans.ToTensor(),
-        ])
-        img = test_transform(img)
-        img = img.unsqueeze(0).to(self.device)
-    
+      self.kernel_size = get_kernel(h_input, w_input)
+      self.model = MODEL_MAPPING[model_type](conv6_kernel=self.kernel_size).to(self.device)
+
+      state_dict = torch.load(model_path, map_location=self.device)
+
+      keys = iter(state_dict)
+      first_layer_name = next(keys)
+
+      if first_layer_name.startswith("module."):
+        from collections import OrderedDict
+
+        new_state_dict = OrderedDict()
+
+        for key, value in state_dict.items():
+            new_state_dict[key[7:]] = value
+
+        self.model.load_state_dict(new_state_dict)
+
+      else:
+        self.model.load_state_dict(state_dict)
+        # ALWAYS put model into evaluation mode
         self.model.eval()
-        with torch.no_grad():
-            result = self.model.forward(img)
-            result = F.softmax(result,dim=1).cpu().numpy()
-        return result
+        return None
+    def predict(self, img, model_path):
 
+     test_transform = trans.Compose([
+        trans.ToTensor(),
+        trans.Normalize(
+            mean=[0.5, 0.5, 0.5],
+            std=[0.5, 0.5, 0.5]
+        ),
+      ])
+
+     img = test_transform(img)
+     img = img.unsqueeze(0).to(self.device)
+
+     self.model.eval()
+     
+     with torch.no_grad():
+        result = self.model(img)
+        result = F.softmax(result, dim=1).cpu().numpy()
+
+     return result
 
 
 

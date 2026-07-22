@@ -189,6 +189,27 @@
     z-index: -1;
   }
   .btn-auth:hover::before { transform: translateX(0); }
+  .btn-auth:disabled{
+
+    background:#2d2d2d;
+
+    color:#888;
+
+    border-color:#555;
+
+    cursor:not-allowed;
+
+    opacity:0.6;
+
+}
+
+.btn-auth:not(:disabled):hover{
+
+    background:#00e5ff;
+
+    color:#020b18;
+
+}
   .btn-auth:hover { color: var(--dark); }
  
   .progress-bar {
@@ -509,14 +530,30 @@
     <div class="logo-sub">Biometric Authentication System</div>
  
     <div class="cam-wrapper">
-      <video id="video" autoplay muted playsinline></video>
-      <div class="scan-ring"></div>
-      <div class="scan-ring2"></div>
-      <div class="scan-bar"></div>
-      <div class="corner tl"></div>
-      <div class="corner tr"></div>
-      <div class="corner bl"></div>
-      <div class="corner br"></div>
+
+    <video
+        id="video"
+        autoplay
+        playsinline
+        muted>
+    </video>
+
+    <canvas
+        id="canvas"
+        width="640"
+        height="480"
+        style="display:none;">
+    </canvas>
+
+    <div class="scan-ring"></div>
+    <div class="scan-ring2"></div>
+    <div class="scan-bar"></div>
+
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+
     </div>
  
     <div class="status-label" id="status-label">
@@ -566,6 +603,8 @@ let candidates = [];
 let selectedCard = null;
 let slidedCard   = null;
 let cameraStream = null;
+let authenticating = false;
+let authBtn = null;
  async function loadCandidates(){
 
     try{
@@ -693,17 +732,7 @@ function confirmSlide(i) {
   document.getElementById('submit-btn').disabled = false;
 }
  
-// ── Camera & Auth ──
-async function initCamera() {
-  try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-    document.getElementById('video').srcObject = cameraStream;
-    document.getElementById('status-text').textContent = 'Camera Ready';
-  } catch {
-    document.getElementById('error-msg').style.display = 'block';
-    document.getElementById('status-text').textContent = 'Camera Error';
-  }
-}
+
 
 async function submitVote(){
 
@@ -757,83 +786,21 @@ async function submitVote(){
         alert("Backend error");
     }
 }
-async function captureAndVerify() {
-  const video = document.getElementById("video");
 
-  // 🔴 FIX 1: wait until camera ready
-  if (!video.videoWidth || !video.videoHeight) {
-    throw new Error("Camera not ready");
-  }
+async function startAuth(){
 
-  const canvas = document.createElement("canvas");
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
+    authBtn = document.getElementById("auth-btn");
 
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(video, 0, 0);
+    authBtn.disabled = true;
+    authBtn.innerHTML = "AUTHENTICATING...";
+    authenticating = true;
 
-  // 🔴 FIX 2: safe blob creation
-  const blob = await new Promise((resolve, reject) => {
-    canvas.toBlob(b => {
-      if (!b) reject("Blob failed");
-      else resolve(b);
-    }, "image/jpeg");
-  });
+    document.getElementById("status-text").innerText =
+        "AUTHENTICATING...";
 
-  const formData = new FormData();
-  formData.append("image", blob);
+    clearInterval(window.authTimer);
 
-  const res = await fetch("http://127.0.0.1:5000/verify", {
-    method: "POST",
-    body: formData
-  });
-
-  // 🔴 FIX 3: safe JSON parse
-  if (!res.ok) {
-    throw new Error("Server response error");
-  }
-
-  const data = await res.json();
-  console.log("API RESPONSE:", data);
-
-  return data;
-}
-async function startAuth() {
-  const statusText = document.getElementById('status-text');
-
-  try {
-    statusText.textContent = "Checking camera...";
-
-    const result = await captureAndVerify();
-
-    if (
-    result.success === true &&
-    result.status === "accepted"
-    ) {
-
-      window.verifiedUser = result;
-      statusText.textContent = "Verified ✓";
-
-      if (cameraStream) {
-        cameraStream.getTracks().forEach(t => t.stop());
-      }
-
-      setTimeout(showVoteScreen, 800);
-
-    } else if (result.status === "spoof") {
-      statusText.textContent = "Spoof Detected ❌";
-
-    } else if (result.status === "no_face") {
-      statusText.textContent = "No Face ❌";
-
-    } else {
-      statusText.textContent = "Unknown ❌";
-    }
-
-  } catch (err) {
-    console.error("REAL ERROR:", err);
-    statusText.textContent = err.message;
-  }
+    sendFrame();
 }
 async function showVoteScreen() {
 
@@ -849,9 +816,110 @@ async function showVoteScreen() {
 
   buildCards();
 }
+async function startCamera() {
 
-// Init camera on load
-initCamera();
+    try {
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: true
+        });
+        const video = document.getElementById("video");
+
+        video.srcObject = stream;
+
+        await video.play();
+
+        cameraStream = stream;
+
+        document.getElementById("status-text").innerText="READY";
+
+    } catch (e) {
+
+        console.log(e);
+
+        document.getElementById("status-text").textContent =
+            "Camera Permission Denied";
+
+    }
+
+}
+
+async function sendFrame(){
+    console.log("sendFrame started");
+    if(!authenticating){
+     return;
+    }
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.drawImage(
+        video,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    const image = canvas.toDataURL("image/jpeg");
+
+    const response = await fetch(
+        "http://127.0.0.1:5000/process_frame",
+        {
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                image: image
+            })
+        }
+    );
+
+    const result = await response.json();
+    console.log(result);
+    document.getElementById("status-text").innerText = result.status;
+
+// Stop only for final states
+    if(result.status === "SPOOF DETECTED"){
+    authenticating = false;
+    authBtn.disabled = false;
+    authBtn.innerHTML = "▶ Authenticate Face";
+    return;
+    }
+    if(result.status === "FACE NOT MATCHED"){
+    authenticating = false;
+    authBtn.disabled = false;
+    authBtn.innerHTML = "▶ Authenticate Face";
+    return;
+    } 
+    if(result.verified){
+      authenticating = false;
+    authBtn.disabled = false;
+    authBtn.innerHTML = "▶ Authenticate Face";
+    window.verifiedUser = {
+        voter_id: result.voter_id,
+        name: result.name
+    };
+
+    document.getElementById("status-text").innerText = "VERIFIED";
+
+    await showVoteScreen();
+    return;
+  }
+  if(authenticating){
+    setTimeout(sendFrame, 100);
+  }
+  console.log("Scheduling next frame");
+}
+
+window.onload = function(){
+    startCamera();
+}
+
 </script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 import sqlite3
 
+
 DB_NAME = "voters.db"
 
 
@@ -20,13 +21,14 @@ def create_table():
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS voters (
 
-        name TEXT,
+       
+        voter_id TEXT PRIMARY KEY,
+        
+         name TEXT,
 
         email TEXT,
 
         phone TEXT,
-
-        voter_id TEXT PRIMARY KEY,
 
         template BLOB,
                    
@@ -34,33 +36,27 @@ def create_table():
 
         has_voted INTEGER DEFAULT 0,
 
-        status TEXT DEFAULT 'pending'
+        registered INTEGER DEFAULT 0
     )
     """)
 
     # ================= CANDIDATES TABLE =================
     cursor.execute("""
-    CREATE TABLE IF NOT EXISTS candidates (
+CREATE TABLE IF NOT EXISTS candidates (
 
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+    voter_id TEXT PRIMARY KEY,
 
-        name TEXT,
+    name TEXT,
 
-        email TEXT,
+    email TEXT,
 
-        phone TEXT,
+    phone TEXT,
 
-        voter_id TEXT UNIQUE,
+    party TEXT,
 
-        party TEXT,
-
-        template BLOB,
-                   
-        user_salt TEXT,
-
-        status TEXT DEFAULT 'pending'
-    )
-    """)
+    status TEXT DEFAULT 'pending'
+)
+""")
 
     conn.commit()
 
@@ -70,31 +66,56 @@ def create_table():
 
 
 # ================= INSERT VOTER =================
-def insert_user(voter_id, name, email, phone, encoding, user_salt):
+def insert_user(
+    voter_id,
+    name,
+    email,
+    phone,
+    encoding,
+    user_salt
+):
 
     conn = connect_db()
 
     cursor = conn.cursor()
 
     cursor.execute("""
-    INSERT OR REPLACE INTO voters
-    (voter_id, name, email, phone, template, user_salt)
 
-    VALUES (?, ?, ?, ?, ?, ?)
+    UPDATE voters
+
+    SET
+        name = ?,
+                   
+        email=?,
+
+        phone=?,
+
+        template=?,
+
+        user_salt=?,
+
+        registered=1
+
+    WHERE LOWER(voter_id)=LOWER(?)
     """, (
-        voter_id,
+
         name,
+
         email,
+
         phone,
+
         encoding,
-        user_salt
+
+        user_salt,
+
+        voter_id
+
     ))
 
     conn.commit()
 
     conn.close()
-
-    print(f"✅ User saved: {name}")
 
 
 # ================= GET ALL VOTERS =================
@@ -135,40 +156,46 @@ def get_user_salt(voter_id):
         return row[0]
 
     return None
-# ================= UPDATE VOTER STATUS =================
-def update_user_status(voter_id, status):
+def voter_exists(voter_id):
 
     conn = connect_db()
+
+    conn.row_factory = sqlite3.Row
 
     cursor = conn.cursor()
 
     cursor.execute("""
-    UPDATE voters
-    SET status = ?
-    WHERE voter_id = ?
-    """, (
-        status,
-        voter_id
-    ))
 
-    conn.commit()
+    SELECT *
+
+    FROM voters
+
+    WHERE LOWER(voter_id)=LOWER(?)
+
+    """, (voter_id,))
+
+    voter = cursor.fetchone()
 
     conn.close()
 
-    print(f"✅ Voter status updated: {voter_id} → {status}")
+    return voter
 
-
-# ================= GET VOTER STATUS =================
-def get_user_status(voter_id):
+def is_registered(voter_id):
 
     conn = connect_db()
+
+    conn.row_factory = sqlite3.Row
 
     cursor = conn.cursor()
 
     cursor.execute("""
-    SELECT status
+
+    SELECT registered
+
     FROM voters
-    WHERE voter_id = ?
+
+    WHERE LOWER(voter_id)=LOWER(?)
+
     """, (voter_id,))
 
     row = cursor.fetchone()
@@ -176,10 +203,10 @@ def get_user_status(voter_id):
     conn.close()
 
     if row:
-        return row[0]
 
-    return None
+        return row["registered"] == 1
 
+    return False
 
 # ================= MARK VOTED =================
 def mark_voted(voter_id):
@@ -240,7 +267,7 @@ def insert_candidate(
     cursor = conn.cursor()
 
     cursor.execute("""
-    INSERT OR REPLACE INTO candidates
+    INSERT INTO candidates
     (
         voter_id,
         name,
