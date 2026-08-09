@@ -614,11 +614,7 @@ let authBtn = null;
         );
 
         const data = await res.json();
-
-        // only accepted candidates
-        candidates = data.filter(
-            c => c.status === "accepted"
-        );
+       candidates = data;
 
         console.log("Candidates:", candidates);
 
@@ -755,12 +751,12 @@ async function submitVote(){
                 },
 
                 body: JSON.stringify({
-
-                    voter_id: window.verifiedUser.voter_id,
-
-                    candidate: selectedCandidate.name
+                      voter_id: window.verifiedUser.voter_id,
+                      candidate_voter_id: selectedCandidate.voter_id
+                    
                 })
             }
+        
         );
 
         const result = await response.json();
@@ -916,8 +912,13 @@ async function sendFrame(){
   console.log("Scheduling next frame");
 }
 
-window.onload = function(){
-    startCamera();
+window.onload = async function () {
+
+    await fetch("http://127.0.0.1:5000/reset_auth", {
+        method: "POST"
+    });
+
+    await startCamera();
 }
 
 </script>

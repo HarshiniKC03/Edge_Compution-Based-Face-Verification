@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard</title>
+
+    <link rel="stylesheet" href="dash.css">
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+    <!-- ===========================
+            SIDEBAR
+    ============================ -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+
+            <i class="fa-solid fa-user-shield"></i>
+
+            <h2>Admin Panel</h2>
+
+        </div>
+
+        <ul class="menu">
+
+            <li class="active">
+
+                <i class="fa-solid fa-table-columns"></i>
+
+                Dashboard
+
+            </li>
+
+            <li>
+
+                <i class="fa-solid fa-user-check"></i>
+
+                Pending Candidates
+
+            </li>
+
+            <li>
+
+                <i class="fa-solid fa-users"></i>
+
+                Registered Users
+
+            </li>
+
+        </ul>
+
+        <button
+            id="logoutBtn"
+            class="logout-btn">
+
+            <i class="fa-solid fa-right-from-bracket"></i>
+
+            Logout
+
+        </button>
+
+    </aside>
+
+    <!-- ===========================
+            MAIN CONTENT
+    ============================ -->
+
+    <main class="main-content">
+
+        <header class="top-header">
+
+            <div>
+
+                <h1>
+
+                    Admin Dashboard
+
+                </h1>
+
+                <p>
+
+                    Welcome to the Election Management Portal
+
+                </p>
+
+            </div>
+
+        </header>
+
+        <!-- ===========================
+                SUMMARY CARDS
+        ============================ -->
+
+        <div class="summary-cards">
+
+            <div class="card">
+
+                <div class="icon blue">
+
+                    <i class="fa-solid fa-users"></i>
+
+                </div>
+
+                <div>
+
+                    <h3>
+
+                        Registered Users
+
+                    </h3>
+
+                    <h2 id="registeredCount">
+
+                        0
+
+                    </h2>
+
+                </div>
+
+            </div>
+
+            <div class="card">
+
+                <div class="icon green">
+
+                    <i class="fa-solid fa-user-clock"></i>
+
+                </div>
+
+                <div>
+
+                    <h3>
+
+                        Pending Candidates
+
+                    </h3>
+
+                    <h2 id="pendingCount">
+
+                        0
+
+                    </h2>
+
+                </div>
+
+            </div>
+
+        </div>
+                <!-- ===========================
+            PENDING CANDIDATES
+        ============================ -->
+
+        <div class="table-section">
+
+            <div class="section-header">
+
+                <h2>
+
+                    Pending Candidate Approvals
+
+                </h2>
+
+            </div>
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Candidate ID</th>
+
+                            <th>Name</th>
+
+                            <th>Party</th>
+
+                            <th>Constituency</th>
+
+                            <th>Action</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="candidateTable">
+
+                        <!-- Dynamic Data -->
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        <!-- ===========================
+            REGISTERED USERS
+        ============================ -->
+
+        <div class="table-section">
+
+            <div class="section-header">
+
+                <h2>
+
+                    Registered Users
+
+                </h2>
+
+            </div>
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>User ID</th>
+
+                            <th>Name</th>
+
+                            <th>Type</th>
+
+                            <th>Phone</th>
+
+                            <th>Status</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="userTable">
+
+                        <!-- Dynamic Data -->
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+<script src="dash.js"></script>
+
+</body>
+
+</html>

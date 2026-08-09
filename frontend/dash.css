@@ -1,0 +1,549 @@
+/*==================================================
+                    GOOGLE FONT
+==================================================*/
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+/*==================================================
+                    BODY
+==================================================*/
+
+body{
+
+    min-height:100vh;
+
+    background:
+    linear-gradient(
+    rgba(235,245,255,.82),
+    rgba(235,245,255,.88)),
+    url("images/parliament.png");
+
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+
+}
+
+/*==================================================
+                DASHBOARD LAYOUT
+==================================================*/
+
+.dashboard-container{
+
+    display:flex;
+
+    min-height:100vh;
+
+}
+
+/*==================================================
+                    SIDEBAR
+==================================================*/
+
+.sidebar{
+
+    width:270px;
+
+    background:#123c78;
+
+    color:white;
+
+    display:flex;
+
+    flex-direction:column;
+
+    justify-content:space-between;
+
+    padding:30px 20px;
+
+    box-shadow:5px 0 20px rgba(0,0,0,.15);
+
+}
+
+.logo{
+
+    text-align:center;
+
+    margin-bottom:40px;
+
+}
+
+.logo i{
+
+    font-size:55px;
+
+    margin-bottom:15px;
+
+    color:#9fd1ff;
+
+}
+
+.logo h2{
+
+    font-size:28px;
+
+    font-weight:700;
+
+}
+
+/*==================================================
+                    MENU
+==================================================*/
+
+.menu{
+
+    list-style:none;
+
+}
+
+.menu li{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:15px;
+
+    padding:16px 18px;
+
+    margin-bottom:12px;
+
+    border-radius:12px;
+
+    cursor:pointer;
+
+    transition:.3s;
+
+    font-size:16px;
+
+    font-weight:500;
+
+}
+
+.menu li:hover{
+
+    background:rgba(255,255,255,.15);
+
+}
+
+.menu li.active{
+
+    background:#1976ff;
+
+}
+
+.menu li i{
+
+    font-size:18px;
+
+}
+
+/*==================================================
+                LOGOUT BUTTON
+==================================================*/
+
+.logout-btn{
+
+    border:none;
+
+    height:50px;
+
+    border-radius:12px;
+
+    background:#e53935;
+
+    color:white;
+
+    font-size:16px;
+
+    font-weight:600;
+
+    cursor:pointer;
+
+    transition:.3s;
+
+}
+
+.logout-btn:hover{
+
+    background:#c62828;
+
+}
+
+/*==================================================
+                MAIN CONTENT
+==================================================*/
+
+.main-content{
+
+    flex:1;
+
+    padding:35px;
+
+}
+
+/*==================================================
+                HEADER
+==================================================*/
+
+.top-header{
+
+    margin-bottom:35px;
+
+}
+
+.top-header h1{
+
+    color:#123c78;
+
+    font-size:36px;
+
+    margin-bottom:8px;
+
+}
+
+.top-header p{
+
+    color:#666;
+
+    font-size:16px;
+
+}
+
+/*==================================================
+                SUMMARY CARDS
+==================================================*/
+
+.summary-cards{
+
+    display:grid;
+
+    grid-template-columns:repeat(2,1fr);
+
+    gap:25px;
+
+    margin-bottom:35px;
+
+}
+
+.card{
+
+    background:rgba(255,255,255,.72);
+
+    backdrop-filter:blur(14px);
+
+    border-radius:20px;
+
+    padding:25px;
+
+    display:flex;
+
+    align-items:center;
+
+    gap:20px;
+
+    box-shadow:0 15px 40px rgba(0,0,0,.08);
+
+}
+
+.icon{
+
+    width:70px;
+
+    height:70px;
+
+    border-radius:50%;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    color:white;
+
+    font-size:28px;
+
+}
+
+.blue{
+
+    background:linear-gradient(135deg,#2d8cff,#0f5ee6);
+
+}
+
+.green{
+
+    background:linear-gradient(135deg,#2ecc71,#16954d);
+
+}
+
+.card h3{
+
+    color:#666;
+
+    font-size:16px;
+
+    margin-bottom:8px;
+
+}
+
+.card h2{
+
+    color:#123c78;
+
+    font-size:34px;
+
+}
+/*==================================================
+                TABLE SECTION
+==================================================*/
+
+.table-section{
+
+    background:rgba(255,255,255,.72);
+
+    backdrop-filter:blur(14px);
+
+    border-radius:20px;
+
+    padding:25px;
+
+    margin-bottom:30px;
+
+    box-shadow:
+    0 15px 40px rgba(0,0,0,.08);
+
+}
+
+.section-header{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    margin-bottom:20px;
+
+}
+
+.section-header h2{
+
+    color:#123c78;
+
+    font-size:24px;
+
+    font-weight:700;
+
+}
+
+/*==================================================
+                TABLE
+==================================================*/
+
+.table-container{
+
+    width:100%;
+
+    overflow-x:auto;
+
+}
+
+table{
+
+    width:100%;
+
+    border-collapse:collapse;
+
+    background:white;
+
+    border-radius:15px;
+
+    overflow:hidden;
+
+}
+
+thead{
+
+    background:
+    linear-gradient(
+    135deg,
+    #1976ff,
+    #0f5ee6);
+
+    color:white;
+
+}
+
+thead th{
+
+    padding:18px;
+
+    text-align:left;
+
+    font-size:15px;
+
+    font-weight:600;
+
+}
+
+tbody tr{
+
+    border-bottom:1px solid #eef2f7;
+
+    transition:.3s;
+
+}
+
+tbody tr:hover{
+
+    background:#f5f9ff;
+
+}
+
+tbody td{
+
+    padding:18px;
+
+    color:#555;
+
+    font-size:15px;
+
+}
+
+/*==================================================
+            APPROVE BUTTON
+==================================================*/
+
+.approve-btn{
+
+    border:none;
+
+    outline:none;
+
+    padding:10px 18px;
+
+    border-radius:10px;
+
+    background:
+    linear-gradient(
+    135deg,
+    #2ecc71,
+    #16954d);
+
+    color:white;
+
+    font-size:14px;
+
+    font-weight:600;
+
+    cursor:pointer;
+
+    transition:.3s;
+
+}
+
+.approve-btn:hover{
+
+    transform:translateY(-2px);
+
+    box-shadow:
+    0 10px 20px rgba(46,204,113,.30);
+
+}
+
+/*==================================================
+                STATUS BADGES
+==================================================*/
+
+.status{
+
+    display:inline-block;
+
+    padding:7px 14px;
+
+    border-radius:30px;
+
+    font-size:13px;
+
+    font-weight:600;
+
+}
+
+.status.pending{
+
+    background:#fff4d6;
+
+    color:#d97706;
+
+}
+
+.status.approved{
+
+    background:#dcfce7;
+
+    color:#15803d;
+
+}
+
+/*==================================================
+                RESPONSIVE
+==================================================*/
+
+@media(max-width:1000px){
+
+    .dashboard-container{
+
+        flex-direction:column;
+
+    }
+
+    .sidebar{
+
+        width:100%;
+
+    }
+
+    .summary-cards{
+
+        grid-template-columns:1fr;
+
+    }
+
+}
+
+@media(max-width:768px){
+
+    .main-content{
+
+        padding:20px;
+
+    }
+
+    .top-header h1{
+
+        font-size:28px;
+
+    }
+
+    .section-header h2{
+
+        font-size:20px;
+
+    }
+
+    table{
+
+        min-width:800px;
+
+    }
+
+}

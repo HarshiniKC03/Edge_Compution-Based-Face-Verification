@@ -9,10 +9,10 @@ import pickle
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import base64
-from cancelable_transform import create_cancelable_template
-import hashlib
-from tee.crypto import encrypt_template
 
+import hashlib
+from security.tee.crypto import encrypt_template
+from database import update_candidate_status
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 FACE_DIR = os.path.join(
@@ -115,89 +115,203 @@ CREATE TABLE IF NOT EXISTS candidates (
 
 init_db()
 
-
-
-# ================= REGISTER =================
 @app.route("/register", methods=["POST"])
 def register():
+
     try:
         data = request.json
-       
-        
+
         name = data.get("name")
         email = data.get("email")
         phone = data.get("phone")
         voter_id = data.get("voter_id")
+
+        # -----------------------------
+        # CHECK VOTER
+        # -----------------------------
+
         existing_voter = voter_exists(voter_id)
+
         if not existing_voter:
-         return jsonify({
-           "success": False,
-           "msg": "Invalid Voter ID"
-         })
+            return jsonify({
+                "success": False,
+                "msg": "Invalid Voter ID"
+            })
+
         if is_registered(voter_id):
-          return jsonify({
-           "success": False,
-           "msg": "Already Registered"
-          })
-        
+            return jsonify({
+                "success": False,
+                "msg": "Already Registered"
+            })
+
+        # -----------------------------
+        # GET IMAGES
+        # -----------------------------
+
         images = data.get("images")
 
         if not images or len(images) < 5:
-            return jsonify({"success": False, "msg": "Need 5 images"})
+            return jsonify({
+                "success": False,
+                "msg": "Need 5 images"
+            })
 
-        templates = []
-        
+        embeddings = []
+
+        # -----------------------------
+        # PROCESS 5 IMAGES
+        # -----------------------------
+
         for img_data in images:
+
             if "," not in img_data:
-              continue
+                continue
 
-            img_bytes = img_data.split(",")[1]
-            img_array = np.frombuffer(
-                base64.b64decode(img_bytes), np.uint8
-            )
-            frame = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
-           
-            if frame is None:
-               continue
-            # Face Detection
-            embedding, face = recognizer.get_embedding(frame)
+            try:
+                img_bytes = img_data.split(",")[1]
 
-            if embedding is None:
-              continue
-            bbox = face.bbox.astype(int)
-            x1, y1, x2, y2 = bbox
-            face_crop = frame[y1:y2, x1:x2]
-            if face_crop.size == 0:
-              continue
-# Blur Check
-            good, message = FaceQuality.is_good_face(face_crop,frame,bbox)
-            if not good:
-              continue
-# Liveness Check
-            live, score = liveness.check_single(face_crop)
-            if live is not True:
-               continue
-            emb = embedding.astype(np.float32)
-            emb /= np.linalg.norm(emb)
-            DEVICE_KEY = "EDGE_DEVICE_SECRET"
-            user_salt = hashlib.sha256(
-               voter_id.encode()
-            ).hexdigest()
-            template = create_cancelable_template(
-                emb,
-                DEVICE_KEY,
-                user_salt
-            )
-            templates.append(template)
+                img_array = np.frombuffer(
+                    base64.b64decode(img_bytes),
+                    np.uint8
+                )
 
-        if len(templates) <5:
-            return jsonify({"success": False, "msg": "Face capture failed"})
-        liveness.reset()
-        final_template = np.array(templates).mean(axis=0)
-        final_template = final_template.astype(np.float32)
-        final_template /= np.linalg.norm(final_template)
-        template_blob = pickle.dumps(final_template)
-        encrypted_blob = encrypt_template(template_blob)
+                frame = cv2.imdecode(
+                    img_array,
+                    cv2.IMREAD_COLOR
+                )
+
+                if frame is None:
+                    continue
+
+                # Face + ArcFace embedding
+                embedding, face = recognizer.get_embedding(frame)
+
+                if embedding is None:
+                    print("❌ Face not detected")
+                    continue
+
+                print("✅ Face detected")
+
+                # -----------------------------
+                # FACE CROP
+                # -----------------------------
+
+                bbox = face.bbox.astype(int)
+
+                x1, y1, x2, y2 = bbox
+
+                face_crop = frame[
+                    y1:y2,
+                    x1:x2
+                ]
+
+                if face_crop.size == 0:
+                    continue
+
+                # -----------------------------
+                # QUALITY CHECK
+                # -----------------------------
+
+                good, message = FaceQuality.is_good_face(
+                    face_crop,
+                    frame,
+                    bbox
+                )
+
+                if not good:
+                    print("❌ Poor quality:", message)
+                    continue
+
+                # -----------------------------
+                # LIVENESS
+                # -----------------------------
+
+                live, score = liveness.check_single(
+                    face_crop
+                )
+
+                if live is not True:
+                    print("❌ Liveness failed")
+                    continue
+
+                # -----------------------------
+                # RAW 512D EMBEDDING
+                # -----------------------------
+
+                emb = np.asarray(
+                    embedding,
+                    dtype=np.float32
+                )
+
+                if emb.size != 512:
+                    print(
+                        f"❌ Invalid embedding dimension: {emb.size}"
+                    )
+                    continue
+
+                emb /= (
+                    np.linalg.norm(emb) + 1e-8
+                )
+
+                embeddings.append(emb)
+
+                print(
+                    f"✅ Valid face embedding "
+                    f"{len(embeddings)}/5"
+                )
+
+            except Exception as e:
+
+                print(
+                    "Image processing error:",
+                    e
+                )
+
+        # -----------------------------
+        # REQUIRE 5 VALID EMBEDDINGS
+        # -----------------------------
+
+        if len(embeddings) < 5:
+
+            liveness.reset()
+
+            return jsonify({
+                "success": False,
+                "msg":
+                    f"Only {len(embeddings)} "
+                    f"out of 5 face images were valid. "
+                    f"Please recapture your face."
+            })
+
+        # -----------------------------
+        # AVERAGE 5 EMBEDDINGS
+        # -----------------------------
+
+        final_embedding = np.mean(
+            np.asarray(embeddings),
+            axis=0
+        ).astype(np.float32)
+
+        final_embedding /= (
+            np.linalg.norm(final_embedding) + 1e-8
+        )
+
+        # -----------------------------
+        # ENCRYPT RAW 512D EMBEDDING
+        # -----------------------------
+
+        template_blob = pickle.dumps(
+            final_embedding
+        )
+
+        encrypted_blob = encrypt_template(
+            template_blob
+        )
+        user_salt = os.urandom(32).hex()
+        # -----------------------------
+        # SAVE USER
+        # -----------------------------
+
         insert_user(
             voter_id,
             name,
@@ -205,23 +319,32 @@ def register():
             phone,
             encrypted_blob,
             user_salt
-         )
-        
+        )
+
+        liveness.reset()
+
+        print("\n====================")
+        print("✅ NEW VOTER REGISTERED")
+        print("Name:", name)
+        print("ID:", voter_id)
         print("====================\n")
-        print("\n✅ NEW VOTER REGISTRATION")
-        print(f"Name: {name}")
-        print(f"ID: {voter_id}")
-        print("====================\n")
-        return jsonify({"success": True})
+
+        return jsonify({
+            "success": True
+        })
 
     except Exception as e:
-     print("ERROR:", str(e))
-     return jsonify({"success": False, "error": str(e)})
 
+        print("ERROR:", str(e))
+
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        })
 # ================= GET VOTER =================
 @app.route("/get_voter/<voter_id>", methods=["GET"])
 def get_voter(voter_id):
-    
+    reg_type = request.args.get("type")
     conn = connect_db()
 
     conn.row_factory = sqlite3.Row
@@ -229,14 +352,14 @@ def get_voter(voter_id):
     cursor = conn.cursor()
 
     cursor.execute("""
-
-    SELECT name, registered
-
-    FROM voters
-
-    WHERE LOWER(voter_id)=LOWER(?)
-
-    """, (voter_id,))
+SELECT
+    name,
+    email,
+    phone,
+    registered
+FROM voters
+WHERE LOWER(voter_id)=LOWER(?)
+""", (voter_id,))
 
     voter = cursor.fetchone()
 
@@ -252,21 +375,36 @@ def get_voter(voter_id):
 
         })
 
-    if voter["registered"] == 1:
+    # ----------------------------
+# Voter Registration
+# ----------------------------
+    if reg_type == "voter":
+           if voter["registered"] == 1:
+            return jsonify({
+            "success": False,
+            "msg": "Already Registered as Voter"
+        })
 
-     return jsonify({
-
-        "success": False,
-
-        "msg": "Already Registered"
-
-    })
-
+# ----------------------------
+# Candidate Registration
+# ----------------------------
+    elif reg_type == "candidate":
+        if voter["registered"] != 1:
+           return jsonify({
+            "success": False,
+            "msg": "Please complete voter registration first."
+        })
     return jsonify({
 
     "success": True,
 
-    "name": voter["name"]
+    "name": voter["name"],
+
+    "email": voter["email"],
+
+    "phone": voter["phone"],
+
+    "registered": voter["registered"]
 
 })
 
@@ -297,7 +435,7 @@ def get_voters():
             "email": row[2],
             "phone": row[3],
             "face_encoding":None,
-            "face_hash": str(row[5]),
+            "face_hash": None,
             "approved": row[6],
             "registered": row[7]
 
@@ -388,7 +526,7 @@ def get_candidates():
 
     rows = cursor.fetchall()
 
-    conn.close()
+ 
 
     candidates = []
 
@@ -415,37 +553,55 @@ def get_candidates():
     
 
 @app.route("/update_candidate_status", methods=["POST"])
-def update_candidate_status():
+def update_candidate_status_api():
 
     data = request.json
 
     voter_id = data.get("voter_id")
     status = data.get("status")
 
-    DB_PATH = os.path.join(
-    os.path.dirname(__file__),
-    "voters.db"
-    )
+    update_candidate_status(voter_id, status)
 
-    conn = sqlite3.connect(DB_PATH)
+    return jsonify({"success": True})
+@app.route("/dashboard_stats", methods=["GET"])
+def dashboard_stats():
+
+    conn = connect_db()
+    conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
 
-    cursor.execute(
-        """
-        UPDATE candidates
-        SET status = ?
-        WHERE voter_id = ?
-        """,
-        (status, voter_id)
-    )
+    # Total Voters
+    cursor.execute("SELECT COUNT(*) AS total FROM voters")
+    total_voters = cursor.fetchone()["total"]
 
-    conn.commit()
+    # Registered Voters
+    cursor.execute("""
+        SELECT COUNT(*) AS total
+        FROM voters
+        WHERE registered = 1
+    """)
+    registered_voters = cursor.fetchone()["total"]
+
+    # Total Candidates
+    cursor.execute("SELECT COUNT(*) AS total FROM candidates")
+    total_candidates = cursor.fetchone()["total"]
+
+    # Pending Candidate Requests
+    cursor.execute("""
+        SELECT COUNT(*) AS total
+        FROM candidates
+        WHERE status='pending'
+    """)
+    pending_candidates = cursor.fetchone()["total"]
+
     conn.close()
 
     return jsonify({
-        "success": True
+        "total_voters": total_voters,
+        "registered_voters": registered_voters,
+        "total_candidates": total_candidates,
+        "pending_candidates": pending_candidates
     })
-
 # ================= RUN =================
 if __name__ == "__main__":
 

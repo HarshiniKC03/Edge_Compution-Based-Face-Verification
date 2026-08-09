@@ -1,26 +1,22 @@
 class AdaptiveAuth:
 
     def __init__(self):
-
         self.score = 0
 
     def reset(self):
         self.score = 0
-       
 
     def add(self, passed, weight):
-
         if passed:
             self.score += weight
 
-    def decision(self):
-        
-        print("Final Score:", self.score)
+    def decision(self, liveness_score):
 
-        if self.score >= 90:
-            return "VERIFY"
+        print("Adaptive Score :", self.score)
+        print("MiniFASNet Score :", liveness_score)
 
-        if self.score >= 70:
-            return "EXTRA_CHALLENGE"
+        # Only reject obvious spoofs
+        if liveness_score < 0.90:
+            return "REJECT"
 
-        return "REJECT"
+        return "VERIFY"

@@ -1,37 +1,41 @@
 import sqlite3
-
+import os
 
 DB_NAME = "voters.db"
 
 
-# ================= CONNECT DATABASE =================
-def connect_db():
+# =========================================================
+# CONNECT DATABASE
+# =========================================================
 
+def connect_db():
     return sqlite3.connect(DB_NAME)
 
 
-# ================= CREATE TABLES =================
+# =========================================================
+# CREATE TABLES
+# =========================================================
+
 def create_table():
 
     conn = connect_db()
-
     cursor = conn.cursor()
 
-    # ================= VOTERS TABLE =================
+    # ---------------- VOTERS ----------------
+
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS voters (
 
-       
         voter_id TEXT PRIMARY KEY,
-        
-         name TEXT,
+
+        name TEXT,
 
         email TEXT,
 
         phone TEXT,
 
         template BLOB,
-                   
+
         user_salt TEXT,
 
         has_voted INTEGER DEFAULT 0,
@@ -40,94 +44,107 @@ def create_table():
     )
     """)
 
-    # ================= CANDIDATES TABLE =================
+    # ---------------- CANDIDATES ----------------
+
     cursor.execute("""
-CREATE TABLE IF NOT EXISTS candidates (
+    CREATE TABLE IF NOT EXISTS candidates (
 
-    voter_id TEXT PRIMARY KEY,
+        voter_id TEXT PRIMARY KEY,
 
-    name TEXT,
+        name TEXT,
 
-    email TEXT,
+        email TEXT,
 
-    phone TEXT,
+        phone TEXT,
 
-    party TEXT,
+        party TEXT,
 
-    status TEXT DEFAULT 'pending'
-)
-""")
+        template BLOB,
+
+        user_salt TEXT,
+
+        status TEXT DEFAULT 'pending'
+    )
+    """)
+
+    # ---------------- VOTES ----------------
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS votes (
+
+        voter_id TEXT PRIMARY KEY,
+
+        name TEXT NOT NULL,
+
+        party TEXT NOT NULL,
+
+        votes INTEGER DEFAULT 0,
+
+        FOREIGN KEY(voter_id)
+        REFERENCES candidates(voter_id)
+    )
+    """)
 
     conn.commit()
-
     conn.close()
 
     print("✅ Database tables created")
 
 
-# ================= INSERT VOTER =================
+# =========================================================
+# INSERT / REGISTER USER
+# =========================================================
 def insert_user(
     voter_id,
     name,
     email,
     phone,
-    encoding,
+    encrypted_template,
     user_salt
 ):
-
     conn = connect_db()
-
     cursor = conn.cursor()
 
     cursor.execute("""
-
-    UPDATE voters
-
-    SET
-        name = ?,
-                   
-        email=?,
-
-        phone=?,
-
-        template=?,
-
-        user_salt=?,
-
-        registered=1
-
-    WHERE LOWER(voter_id)=LOWER(?)
+        UPDATE voters
+        SET
+            name = ?,
+            email = ?,
+            phone = ?,
+            template = ?,
+            user_salt = ?,
+            registered = 1
+        WHERE LOWER(voter_id) = LOWER(?)
     """, (
-
         name,
-
         email,
-
         phone,
-
-        encoding,
-
+        encrypted_template,
         user_salt,
-
         voter_id
-
     ))
 
     conn.commit()
-
     conn.close()
 
+    print(f"✅ User registered: {voter_id}")
+# =========================================================
+# GET ALL VOTERS
+# =========================================================
 
-# ================= GET ALL VOTERS =================
 def get_all_users():
 
     conn = connect_db()
-
     cursor = conn.cursor()
 
     cursor.execute("""
-    SELECT voter_id, name, template, user_salt
-    FROM voters
+        SELECT
+            voter_id,
+            name,
+            template,
+            user_salt
+        FROM voters
+        WHERE registered = 1
     """)
 
     users = cursor.fetchall()
@@ -136,16 +153,20 @@ def get_all_users():
 
     return users
 
+
+# =========================================================
+# GET USER SALT
+# =========================================================
+
 def get_user_salt(voter_id):
 
     conn = connect_db()
-
     cursor = conn.cursor()
 
     cursor.execute("""
-    SELECT user_salt
-    FROM voters
-    WHERE voter_id = ?
+        SELECT user_salt
+        FROM voters
+        WHERE LOWER(voter_id) = LOWER(?)
     """, (voter_id,))
 
     row = cursor.fetchone()
@@ -156,22 +177,23 @@ def get_user_salt(voter_id):
         return row[0]
 
     return None
+
+
+# =========================================================
+# CHECK VOTER EXISTS
+# =========================================================
+
 def voter_exists(voter_id):
 
     conn = connect_db()
-
     conn.row_factory = sqlite3.Row
 
     cursor = conn.cursor()
 
     cursor.execute("""
-
-    SELECT *
-
-    FROM voters
-
-    WHERE LOWER(voter_id)=LOWER(?)
-
+        SELECT *
+        FROM voters
+        WHERE LOWER(voter_id) = LOWER(?)
     """, (voter_id,))
 
     voter = cursor.fetchone()
@@ -180,22 +202,22 @@ def voter_exists(voter_id):
 
     return voter
 
+
+# =========================================================
+# CHECK REGISTERED
+# =========================================================
+
 def is_registered(voter_id):
 
     conn = connect_db()
-
     conn.row_factory = sqlite3.Row
 
     cursor = conn.cursor()
 
     cursor.execute("""
-
-    SELECT registered
-
-    FROM voters
-
-    WHERE LOWER(voter_id)=LOWER(?)
-
+        SELECT registered
+        FROM voters
+        WHERE LOWER(voter_id) = LOWER(?)
     """, (voter_id,))
 
     row = cursor.fetchone()
@@ -203,42 +225,45 @@ def is_registered(voter_id):
     conn.close()
 
     if row:
-
         return row["registered"] == 1
 
     return False
 
-# ================= MARK VOTED =================
+
+# =========================================================
+# MARK VOTED
+# =========================================================
+
 def mark_voted(voter_id):
 
     conn = connect_db()
-
     cursor = conn.cursor()
 
     cursor.execute("""
-    UPDATE voters
-    SET has_voted = 1
-    WHERE voter_id = ?
+        UPDATE voters
+        SET has_voted = 1
+        WHERE LOWER(voter_id) = LOWER(?)
     """, (voter_id,))
 
     conn.commit()
-
     conn.close()
 
     print(f"✅ Vote marked for {voter_id}")
 
 
-# ================= CHECK VOTED =================
+# =========================================================
+# CHECK WHETHER USER VOTED
+# =========================================================
+
 def has_user_voted(voter_id):
 
     conn = connect_db()
-
     cursor = conn.cursor()
 
     cursor.execute("""
-    SELECT has_voted
-    FROM voters
-    WHERE voter_id = ?
+        SELECT has_voted
+        FROM voters
+        WHERE LOWER(voter_id) = LOWER(?)
     """, (voter_id,))
 
     row = cursor.fetchone()
@@ -251,7 +276,10 @@ def has_user_voted(voter_id):
     return False
 
 
-# ================= INSERT CANDIDATE =================
+# =========================================================
+# INSERT CANDIDATE
+# =========================================================
+
 def insert_candidate(
     voter_id,
     name,
@@ -263,23 +291,21 @@ def insert_candidate(
 ):
 
     conn = connect_db()
-
     cursor = conn.cursor()
 
     cursor.execute("""
-    INSERT INTO candidates
-    (
-        voter_id,
-        name,
-        email,
-        phone,
-        party,
-        template,
-        user_salt,
-        status
-    )
-
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO candidates
+        (
+            voter_id,
+            name,
+            email,
+            phone,
+            party,
+            template,
+            user_salt,
+            status
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         voter_id,
         name,
@@ -292,27 +318,28 @@ def insert_candidate(
     ))
 
     conn.commit()
-
     conn.close()
 
     print(f"✅ Candidate saved: {name}")
 
 
-# ================= GET ACCEPTED CANDIDATES =================
+# =========================================================
+# GET APPROVED CANDIDATES
+# =========================================================
+
 def get_candidates():
 
     conn = connect_db()
-
     conn.row_factory = sqlite3.Row
 
     cursor = conn.cursor()
 
     cursor.execute("""
-    SELECT
-        name,
-        party
-    FROM candidates
-    WHERE status='accepted'
+        SELECT
+            name,
+            party
+        FROM candidates
+        WHERE status = 'approved'
     """)
 
     rows = cursor.fetchall()
@@ -324,51 +351,77 @@ def get_candidates():
     for row in rows:
 
         candidates.append({
-
             "name": row["name"],
-
             "party": row["party"],
-
             "symbol": "🗳️"
         })
 
     return candidates
 
 
-# ================= UPDATE CANDIDATE STATUS =================
+# =========================================================
+# UPDATE CANDIDATE STATUS
+# =========================================================
+
 def update_candidate_status(voter_id, status):
 
     conn = connect_db()
-
     cursor = conn.cursor()
 
     cursor.execute("""
-    UPDATE candidates
-    SET status = ?
-    WHERE voter_id = ?
+        UPDATE candidates
+        SET status = ?
+        WHERE voter_id = ?
     """, (
         status,
         voter_id
     ))
 
-    conn.commit()
+    if status.lower() == "approved":
 
+        cursor.execute("""
+            INSERT OR IGNORE INTO votes
+            (
+                voter_id,
+                name,
+                party,
+                votes
+            )
+
+            SELECT
+                voter_id,
+                name,
+                party,
+                0
+
+            FROM candidates
+
+            WHERE voter_id = ?
+            AND status = 'approved'
+        """, (voter_id,))
+
+    conn.commit()
     conn.close()
 
-    print(f"✅ Candidate status updated: {voter_id} → {status}")
+    print(
+        f"✅ Candidate status updated: "
+        f"{voter_id} → {status}"
+    )
 
 
-# ================= GET CANDIDATE STATUS =================
+# =========================================================
+# GET CANDIDATE STATUS
+# =========================================================
+
 def get_candidate_status(voter_id):
 
     conn = connect_db()
-
     cursor = conn.cursor()
 
     cursor.execute("""
-    SELECT status
-    FROM candidates
-    WHERE voter_id = ?
+        SELECT status
+        FROM candidates
+        WHERE voter_id = ?
     """, (voter_id,))
 
     row = cursor.fetchone()
@@ -381,7 +434,57 @@ def get_candidate_status(voter_id):
     return None
 
 
-# ================= MAIN =================
+# =========================================================
+# CAST VOTE
+# =========================================================
+
+def cast_vote(candidate_voter_id):
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        UPDATE votes
+        SET votes = votes + 1
+        WHERE voter_id = ?
+    """, (candidate_voter_id,))
+
+    conn.commit()
+    conn.close()
+
+
+# =========================================================
+# GET RESULTS
+# =========================================================
+
+def get_results():
+
+    conn = connect_db()
+    conn.row_factory = sqlite3.Row
+
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT
+            voter_id,
+            name,
+            party,
+            votes
+        FROM votes
+        ORDER BY votes DESC
+    """)
+
+    results = cursor.fetchall()
+
+    conn.close()
+
+    return results
+
+
+# =========================================================
+# MAIN
+# =========================================================
+
 if __name__ == "__main__":
 
     create_table()

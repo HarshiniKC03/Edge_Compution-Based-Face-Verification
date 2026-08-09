@@ -8,17 +8,13 @@ mp_face_mesh = mp.solutions.face_mesh
 class MouthMotionDetector:
 
     def __init__(self):
-
-        self.face_mesh = mp_face_mesh.FaceMesh(
-            max_num_faces=1,
-            refine_landmarks=True,
-            min_detection_confidence=0.5,
-            min_tracking_confidence=0.5
-        )
-
-        self.previous_mar = None
-        self.move_count = 0
-
+     self.face_mesh = mp_face_mesh.FaceMesh(
+        max_num_faces=1,
+        refine_landmarks=True,
+        min_detection_confidence=0.5,
+        min_tracking_confidence=0.5
+    )
+     self.opened = False
     def distance(self, p1, p2):
 
         return np.linalg.norm(np.array(p1) - np.array(p2))
@@ -63,33 +59,23 @@ class MouthMotionDetector:
 
         mar = vertical / horizontal
 
-        
-        if self.previous_mar is None:
+        OPEN_THRESHOLD = 0.35
+        CLOSE_THRESHOLD = 0.22
+        print(f"MAR: {mar:.3f}")
+        if not self.opened:
 
-            self.previous_mar = mar
+            if mar > OPEN_THRESHOLD:
+                self.opened = True
+                return False, "CLOSE YOUR MOUTH"
 
             return False, "OPEN YOUR MOUTH"
 
-        movement = abs(
-            mar -
-            self.previous_mar
-        )
+        else:
 
-        self.previous_mar = mar
+            if mar < CLOSE_THRESHOLD:
+                self.opened = False
+                return True, "MOUTH OK"
 
-        
-
-        if movement > 0.05:
-            self.move_count += 1
-
-        if self.move_count >= 2:
-
-            self.previous_mar = None
-            self.move_count = 0
-
-            return True, "MOUTH OK"
-
-        return False, "OPEN YOUR MOUTH"
+            return False, "CLOSE YOUR MOUTH"
     def reset(self):
-     self.previous_ratio = None
-     self.move_count = 0
+        self.opened = False

@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Election Commission Admin Portal</title>
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+
+    <link rel="stylesheet"
+          href="admin.css">
+
+</head>
+
+<body>
+
+<!-- ================= LOGIN PAGE ================= -->
+
+<div id="loginPage">
+
+    <div class="background-overlay">
+
+        <div class="login-card">
+
+            <a href="index.html" class="back-btn">
+
+                <i class="fa-solid fa-arrow-left"></i>
+
+                Back to Home
+
+            </a>
+
+            <div class="logo-circle">
+
+                <i class="fa-solid fa-user-shield"></i>
+
+            </div>
+
+            <h1>
+
+                Admin Login
+
+            </h1>
+
+            <p class="subtitle">
+
+                Secure access to Election Management Portal
+
+            </p>
+
+            <form id="adminLoginForm">
+
+                <div class="input-box">
+
+                    <label>
+
+                        Username
+
+                    </label>
+
+                    <div class="input-field">
+
+                        <i class="fa-solid fa-user"></i>
+
+                        <input
+                            type="text"
+                            id="username"
+                            placeholder="Enter Username"
+                            required>
+
+                    </div>
+
+                </div>
+
+                <div class="input-box">
+
+                    <label>
+
+                        Password
+
+                    </label>
+
+                    <div class="input-field">
+
+                        <i class="fa-solid fa-lock"></i>
+
+                        <input
+                            type="password"
+                            id="password"
+                            placeholder="Enter Password"
+                            required>
+
+                    </div>
+
+                </div>
+
+                <div class="options">
+
+                    <label class="remember">
+
+                        <input
+                            type="checkbox"
+                            id="remember">
+
+                        Remember Me
+
+                    </label>
+
+                    <span
+                        class="show-password"
+                        id="togglePassword">
+
+                        <i class="fa-solid fa-eye"></i>
+
+                        Show
+
+                    </span>
+
+                </div>
+
+                <button
+                    type="submit"
+                    class="login-btn">
+
+                    <i class="fa-solid fa-right-to-bracket"></i>
+
+                    Login
+
+                </button>
+
+            </form>
+
+            <div id="loginError"></div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= ADMIN DASHBOARD ================= -->
+
+<div id="adminPage"
+     style="display:none;">
+
+    <!-- HEADER -->
+
+    <header class="topbar">
+
+        <div class="logo">
+
+            <i class="fa-solid fa-landmark"></i>
+
+            <div>
+
+                <h2>
+
+                    Election Commission of India
+
+                </h2>
+
+                <p>
+
+                    Administrator Dashboard
+
+                </p>
+
+            </div>
+
+        </div>
+
+        <button
+            id="logoutBtn"
+            class="logout-btn">
+
+            <i class="fa-solid fa-right-from-bracket"></i>
+
+            Logout
+
+        </button>
+
+    </header>
+
+    <!-- SIDEBAR + CONTENT -->
+
+    <div class="main-container">
+
+        <!-- SIDEBAR -->
+
+        <aside class="sidebar">
+<button class="menu-btn active"
+onclick="showSection('dashboard',this)">
+Dashboard
+</button>
+
+<button class="menu-btn"
+onclick="showSection('allVoters',this)">
+Voters
+</button>
+
+<button class="menu-btn"
+onclick="showSection('registeredVoters',this)">
+Registered Voters
+</button>
+
+<button class="menu-btn"
+onclick="showSection('notRegisteredVoters',this)">
+Not Registered Voters
+</button>
+
+<button class="menu-btn"
+onclick="showSection('allCandidates',this)">
+   
+    All Candidates
+</button>
+
+<button class="menu-btn"
+onclick="showSection('candidates',this)">
+    
+    Pending Candidates
+</button>
+
+<button class="menu-btn"
+onclick="showSection('approved',this)">
+Approved Candidates
+</button>
+
+<button class="menu-btn"
+onclick="showSection('rejected',this)">
+Rejected Candidates
+</button>
+
+        </aside>
+
+        <!-- CONTENT -->
+
+        <div class="content">
+
+            <!-- DASHBOARD -->
+
+            <section
+                id="dashboardSection"
+                class="page active">
+
+                <h2 class="dashboard-title">Dashboard Overview</h2>
+                <div class="dashboard-cards">
+
+    <div class="card"
+         onclick="showSection('allVoters', document.querySelectorAll('.menu-btn')[1])">
+
+        <i class="fa-solid fa-users"></i>
+        <h3 id="totalVoters">0</h3>
+        <p>Total Voters</p>
+
+    </div>
+
+    <div class="card"
+         onclick="showSection('registeredVoters', document.querySelectorAll('.menu-btn')[2])">
+
+        <i class="fa-solid fa-user-check"></i>
+        <h3 id="registeredVoters">0</h3>
+        <p>Registered Voters</p>
+
+    </div>
+
+    <div class="card"
+         onclick="showSection('allCandidates', document.querySelectorAll('.menu-btn')[4])">
+
+        <i class="fa-solid fa-landmark"></i>
+        <h3 id="totalCandidates">0</h3>
+        <p>Total Candidates</p>
+
+    </div>
+
+    <div class="card"
+         onclick="showSection('candidates', document.querySelectorAll('.menu-btn')[5])">
+
+        <i class="fa-solid fa-clock"></i>
+        <h3 id="pendingCandidates">0</h3>
+        <p>Pending Requests</p>
+
+    </div>
+
+</div>
+                                <!-- ================= REGISTERED VOTERS ================= -->
+               </section>
+              <section
+id="allVotersSection"
+class="page"
+style="display:none;">
+
+    <div class="section-header">
+
+        <h2>All Voters</h2>
+
+        <div class="search-box">
+
+            <i class="fa-solid fa-search"></i>
+
+            <input
+                type="text"
+                id="allVoterSearch"
+                placeholder="Search Voter">
+
+        </div>
+
+    </div>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Voter ID</th>
+
+                    <th>Name</th>
+
+                    <th>Email</th>
+
+                    <th>Phone</th>
+
+                    <th>Status</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody id="voterTableBody">
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+<section
+id="registeredVotersSection"
+class="page"
+style="display:none;">
+
+    <div class="section-header">
+
+        <h2>Registered Voters</h2>
+<div class="search-box">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <input
+        type="text"
+        id="registeredSearch"
+        placeholder="Search Registered Voters">
+</div>
+    </div>
+    
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Voter ID</th>
+
+                    <th>Name</th>
+
+                    <th>Email</th>
+
+                    <th>Phone</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody id="registeredVoterBody">
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section><section
+id="notRegisteredSection"
+class="page"
+style="display:none;">
+
+    <div class="section-header">
+
+        <h2>Not Registered Voters</h2>
+       <div class="search-box">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <input
+        type="text"
+        id="notRegisteredSearch"
+        placeholder="Search Not Registered Voters">
+</div>
+    </div>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Voter ID</th>
+
+                    <th>Name</th>
+
+                    <th>Email</th>
+
+                    <th>Phone</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody id="notRegisteredBody">
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+                <!-- ================= CANDIDATE MANAGEMENT ================= -->
+
+                <section
+                    id="allCandidateSection"
+                    class="page"
+                    style="display:none;">
+
+                    <div class="section-header">
+
+                        <h2>
+
+                            Candidate Registration Requests
+
+                        </h2>
+
+                        <div class="search-box">
+
+                            <i class="fa-solid fa-search"></i>
+
+                            <input
+                                type="text"
+                                id="allCandidateSearch"
+                                placeholder="Search Candidate">
+
+                        </div>
+
+                    </div>
+
+                    <div class="table-container">
+
+                        <table>
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>Voter ID</th>
+
+                                    <th>Name</th>
+
+                                    <th>Email</th>
+
+                                    <th>Phone</th>
+
+                                    <th>Party</th>
+
+                                    <th>Status</th>
+
+                                
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody id="allCandidateTableBody">
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+              <section
+    id="candidateSection"
+    class="page"
+    style="display:none;">
+
+    <div class="section-header">
+
+        <h2>Pending Candidates</h2>
+
+        <div class="search-box">
+            <i class="fa-solid fa-search"></i>
+
+            <input
+                type="text"
+                id="pendingCandidateSearch"
+                placeholder="Search Candidate">
+        </div>
+
+    </div>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Voter ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Party</th>
+                    <th>Status</th>
+                    <th>Action</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody id="candidateTableBody">
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+                <!-- ================= APPROVED CANDIDATES ================= -->
+
+                <section
+                    id="approvedSection"
+                    class="page"
+                    style="display:none;">
+
+                    <div class="section-header">
+
+                        <h2>
+
+                            Approved Candidates
+
+                        </h2>
+<div class="search-box">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <input
+        type="text"
+        id="approvedSearch"
+        placeholder="Search Approved Candidates">
+</div>
+                    </div>
+
+                    <div class="table-container">
+
+                        <table>
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>Voter ID</th>
+
+                                    <th>Name</th>
+
+                                    <th>Email</th>
+
+                                    <th>Phone</th>
+
+                                    <th>Party</th>
+
+                                    <th>Status</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody id="approvedCandidateBody">
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+
+                <!-- ================= REJECTED CANDIDATES ================= -->
+
+                <section
+                    id="rejectedSection"
+                    class="page"
+                    style="display:none;">
+
+                    <div class="section-header">
+
+                        <h2>
+
+                            Rejected Candidates
+
+                        </h2>
+<div class="search-box">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <input
+        type="text"
+        id="rejectedSearch"
+        placeholder="Search Rejected Candidates">
+</div>
+                    </div>
+
+                    <div class="table-container">
+
+                        <table>
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>Voter ID</th>
+
+                                    <th>Name</th>
+
+                                    <th>Email</th>
+
+                                    <th>Phone</th>
+
+                                    <th>Party</th>
+
+                                    <th>Status</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody id="rejectedCandidateBody">
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Toast -->
+
+    <div id="toast"></div>
+
+<script src="admin.js"></script>
+
+</body>
+</html>

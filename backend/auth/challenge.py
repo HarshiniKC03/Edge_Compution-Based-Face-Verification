@@ -1,32 +1,43 @@
 import random
 
-
 class ChallengeManager:
 
     def __init__(self):
 
-        self.current = None
+        self.challenge_list = [
+    "HEAD_LEFT",
+    "HEAD_RIGHT",
+    "BLINK",
+    "MOUTH"
+]
+        self.current = []
+        self.index = 0
 
     def new(self):
 
-        self.current = random.choice([
+        self.current = random.sample(
+            self.challenge_list,
+            2
+        )
 
-            "BLINK",
+        self.index = 0
 
-            "HEAD",
+        print("\nSelected Challenges")
+        print(self.current)
 
-            "EYE_GAZE",
-
-            "MOUTH"
-
-        ])
-
-        return self.current
-    
     def get(self):
 
-        return self.current
+        return self.current[self.index]
+
+    def complete(self):
+
+        self.index += 1
+
+    def finished(self):
+
+        return self.index >= len(self.current)
 
     def reset(self):
 
-        self.current = None
+        self.current = []
+        self.index = 0

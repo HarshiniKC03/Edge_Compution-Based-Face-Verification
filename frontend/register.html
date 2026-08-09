@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Choose Registration Type</title>
+
+    <link rel="stylesheet" href="registration.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+
+</head>
+
+<body>
+
+    <!-- Background -->
+
+    <div class="background-overlay"></div>
+
+    <!-- Main Card -->
+
+    <div class="main-card">
+
+        <h1>Digital Voter Registration Portal</h1>
+
+        <p class="subtitle">
+
+            Secure face-based registration for voters and candidates.
+            <br>
+            Please choose your role to get started.
+
+        </p>
+
+        <!-- Cards -->
+
+        <div class="card-container">
+
+            <div class="option-card voter-card">
+
+                <div class="icon">
+
+                    <i class="fa-solid fa-id-card"></i>
+
+                </div>
+
+                <h2>Voter</h2>
+
+                <p>
+
+                    Register as a voter to participate
+                    in secure digital elections.
+
+                </p>
+
+                
+
+                    <button onclick="location.href='form.html?type=voter'">
+                        Continue
+                        <i class="fa-solid fa-arrow-right"></i>
+                     
+                    </button>
+
+                    
+
+                
+
+            </div>
+
+            <div class="option-card candidate-card">
+
+                <div class="icon">
+
+                    <i class="fa-solid fa-landmark"></i>
+
+                </div>
+
+                <h2>Candidate</h2>
+
+                <p>
+
+                    Register as a candidate to
+                    contest elections securely.
+
+                </p>
+
+                
+
+                    
+                    <button onclick="location.href='form.html?type=candidate'">
+    Continue
+    <i class="fa-solid fa-arrow-right"></i>
+</button>
+
+                    
+
+                
+
+            </div>
+
+        </div>
+
+        <a href="index.html" class="back-home">
+
+            <i class="fa-solid fa-arrow-left"></i>
+
+            Back to Home
+
+        </a>
+
+    </div>
+
+</body>
+
+</html>

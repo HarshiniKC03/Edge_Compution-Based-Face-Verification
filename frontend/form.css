@@ -1,0 +1,468 @@
+/*==================================================
+                    GOOGLE FONT
+==================================================*/
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+
+    min-height:100vh;
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+
+    padding:40px;
+
+    background:
+    linear-gradient(
+    rgba(238,247,255,.78),
+    rgba(238,247,255,.84)),
+    url("images/parliament.png");
+
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+
+}
+
+/*==================================================
+                    MAIN CARD
+==================================================*/
+
+.main-card{
+
+    width:100%;
+    max-width:1200px;
+
+    background:rgba(255,255,255,.68);
+
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+
+    border:1px solid rgba(255,255,255,.45);
+
+    border-radius:25px;
+
+    box-shadow:
+    0 20px 60px rgba(0,0,0,.15);
+
+    padding:45px;
+
+}
+
+/*==================================================
+                    TITLE
+==================================================*/
+
+.main-card h1{
+
+    text-align:center;
+
+    color:#0f3d7a;
+
+    font-size:40px;
+
+    margin-bottom:10px;
+
+}
+
+.subtitle{
+
+    text-align:center;
+
+    color:#666;
+
+    font-size:17px;
+
+    margin-bottom:35px;
+
+}
+
+/*==================================================
+                    FORM
+==================================================*/
+
+.input-grid{
+
+    display:grid;
+
+    grid-template-columns:1fr 1fr;
+
+    gap:25px;
+
+    margin-bottom:22px;
+
+}
+
+.input-box{
+
+    display:flex;
+
+    flex-direction:column;
+
+}
+
+.input-box label{
+
+    font-weight:600;
+
+    margin-bottom:8px;
+
+    color:#123c78;
+
+}
+
+.input-box input{
+
+    height:52px;
+
+    border-radius:12px;
+
+    border:1px solid #d7dfe9;
+
+    padding:0 16px;
+
+    font-size:15px;
+
+    outline:none;
+
+    transition:.3s;
+
+    background:white;
+
+}
+
+.input-box input:focus{
+
+    border-color:#1976ff;
+
+    box-shadow:0 0 10px rgba(25,118,255,.15);
+
+}
+
+/*==================================================
+            FACE SECTION
+==================================================*/
+
+.face-section{
+
+    display:grid;
+
+    grid-template-columns:1fr 1fr;
+
+    gap:30px;
+
+    margin-top:35px;
+
+}
+/*==================================================
+                CAPTURE BOX
+==================================================*/
+
+.capture-box{
+
+    background:#ffffff;
+
+    border-radius:20px;
+
+    padding:25px;
+
+    box-shadow:0 10px 30px rgba(0,0,0,.08);
+
+}
+
+.capture-box h3{
+
+    color:#123c78;
+
+    margin-bottom:10px;
+
+    font-size:24px;
+
+}
+
+.capture-box p{
+
+    color:#666;
+
+    font-size:15px;
+
+    line-height:1.6;
+
+    margin-bottom:20px;
+
+}
+
+/*==================================================
+            IMAGE PREVIEW
+==================================================*/
+
+.capture-preview{
+
+    display:grid;
+
+    grid-template-columns:repeat(5,1fr);
+
+    gap:10px;
+
+    margin-bottom:25px;
+
+}
+
+.capture-image{
+
+    width:75px;
+
+    height:75px;
+
+    border-radius:12px;
+
+    border:2px dashed #cfd8e3;
+
+    overflow:hidden;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    background:#f7f9fc;
+
+}
+
+.capture-image img{
+
+    width:100%;
+
+    height:100%;
+
+    object-fit:cover;
+
+    display:none;
+
+}
+
+/*==================================================
+            START CAPTURE BUTTON
+==================================================*/
+
+#captureBtn{
+
+    width:100%;
+
+    height:50px;
+
+    border:none;
+
+    border-radius:12px;
+
+    background:#1976ff;
+
+    color:#fff;
+
+    font-size:16px;
+
+    font-weight:600;
+
+    cursor:pointer;
+
+    transition:.3s;
+
+}
+
+#captureBtn:hover{
+
+    background:#0d5de6;
+
+}
+
+/*==================================================
+                CAMERA
+==================================================*/
+
+.camera-box{
+
+    background:#fff;
+
+    border-radius:20px;
+
+    padding:25px;
+
+    box-shadow:0 10px 30px rgba(0,0,0,.08);
+
+}
+
+.camera-header{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    margin-bottom:15px;
+
+    font-weight:600;
+
+    color:#123c78;
+
+}
+
+.live{
+
+    color:#e53935;
+
+    font-weight:700;
+
+}
+
+#video{
+
+    width:100%;
+
+    height:320px;
+
+    background:#000;
+
+    border-radius:15px;
+
+    object-fit:cover;
+
+}
+
+.status{
+
+    margin-top:12px;
+
+    text-align:center;
+
+    font-weight:600;
+
+    color:#16a34a;
+
+}
+
+/*==================================================
+            REGISTER BUTTON
+==================================================*/
+
+.register-btn{
+
+    width:100%;
+
+    height:55px;
+
+    margin-top:35px;
+
+    border:none;
+
+    border-radius:14px;
+
+    background:#1976ff;
+
+    color:#fff;
+
+    font-size:18px;
+
+    font-weight:600;
+
+    cursor:pointer;
+
+    transition:.3s;
+
+}
+
+.register-btn:hover:not(:disabled){
+
+    background:#0d5de6;
+
+}
+
+.register-btn:disabled{
+
+    background:#b8c5d8;
+
+    cursor:not-allowed;
+
+}
+
+/*==================================================
+                BACK BUTTON
+==================================================*/
+
+.back{
+
+    display:inline-block;
+
+    margin-top:25px;
+
+    color:#1976ff;
+
+    text-decoration:none;
+
+    font-weight:600;
+
+}
+
+.back:hover{
+
+    color:#0d5de6;
+
+}
+
+/*==================================================
+                RESPONSIVE
+==================================================*/
+
+@media(max-width:950px){
+
+    .main-card{
+
+        padding:30px;
+
+    }
+
+    .input-grid{
+
+        grid-template-columns:1fr;
+
+    }
+
+    .face-section{
+
+        grid-template-columns:1fr;
+
+    }
+
+    .capture-preview{
+
+        grid-template-columns:repeat(5,60px);
+
+        justify-content:center;
+
+    }
+
+    .capture-image{
+
+        width:60px;
+
+        height:60px;
+
+    }
+
+    #video{
+
+        height:260px;
+
+    }
+
+}

@@ -74,7 +74,7 @@ class BlinkDetector:
 
         ear = (leftEAR + rightEAR) / 2
 
-        THRESHOLD = 0.21
+        THRESHOLD = 0.23
 
         if ear < THRESHOLD:
 

@@ -1,14 +1,16 @@
 import cv2
 import mediapipe as mp
-import numpy as np
-
 mp_face_mesh = mp.solutions.face_mesh
 
 
 class HeadPose:
 
     def __init__(self):
-
+        self.hold_count = 0
+        self.miss_count = 0
+        self.base_yaw = None
+        self.base_pitch = None
+        self.last_direction = None
         self.face_mesh = mp_face_mesh.FaceMesh(
             max_num_faces=1,
             refine_landmarks=True,
@@ -16,110 +18,94 @@ class HeadPose:
             min_tracking_confidence=0.5
         )
 
-    def estimate(self, frame):
-
+    
+    def check(self, frame, direction):
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-
         results = self.face_mesh.process(rgb)
-
         if not results.multi_face_landmarks:
-            return None
-
+          self.hold_count = 0
+          self.miss_count = 0
+          self.base_yaw = None
+          self.base_pitch = None
+          self.last_direction = None
+          return False, "NO FACE"
         face = results.multi_face_landmarks[0]
+    # Key landmarks
+        nose = face.landmark[1]
 
-        h, w = frame.shape[:2]
+        left_eye = face.landmark[33]
+        right_eye = face.landmark[263]
 
-        # 2D image points
-        image_points = np.array([
+        forehead = face.landmark[10]
+        chin = face.landmark[152]
 
-            (face.landmark[1].x*w, face.landmark[1].y*h),      # Nose
+    # -------------------------
+    # LEFT / RIGHT
+    # -------------------------
 
-            (face.landmark[33].x*w, face.landmark[33].y*h),    # Left eye
+        eye_center_x = (left_eye.x + right_eye.x) / 2
+        yaw_offset = nose.x - eye_center_x
 
-            (face.landmark[263].x*w, face.landmark[263].y*h),  # Right eye
+    # -------------------------
+    # UP / DOWN
+    # -------------------------
 
-            (face.landmark[61].x*w, face.landmark[61].y*h),    # Left mouth
+        face_center_y = (forehead.y + chin.y) / 2
+        pitch_offset = nose.y - face_center_y
+       
+        if self.last_direction != direction:
+          self.base_yaw = None
+          self.base_pitch = None
+          self.hold_count = 0
+          self.last_direction = direction
+        if self.base_yaw is None:
+          self.base_yaw = yaw_offset
+          self.base_pitch = pitch_offset
+        
+        yaw_move = yaw_offset - self.base_yaw
+        if abs(yaw_move) < 0.01:
+            yaw_move = 0
+        pitch_move = pitch_offset - self.base_pitch
+       
+        passed = False
 
-            (face.landmark[291].x*w, face.landmark[291].y*h),  # Right mouth
+        message = ""
+        if direction == "HEAD_LEFT":
+            passed = yaw_move < -0.06
+            message = "⬅ TURN YOUR HEAD LEFT"
 
-            (face.landmark[199].x*w, face.landmark[199].y*h)   # Chin
+        elif direction == "HEAD_RIGHT":
+           passed = yaw_move > 0.06
+           message = "TURN YOUR HEAD RIGHT ➡"
+        else:
+          self.hold_count = 0
+          self.miss_count = 0
+          return False, "INVALID CHALLENGE"
 
-        ], dtype=np.float64)
+        if passed:
+           self.hold_count += 1
+        else:
+           self.hold_count = 0
+        print("Hold :", self.hold_count)
+        
 
-        # 3D model points
-        model_points = np.array([
+        if self.hold_count >= 2:
+         self.last_direction = None
+         self.hold_count = 0
+         self.miss_count = 0
+         self.base_yaw = None
+         self.base_pitch = None
+         if direction == "HEAD_LEFT":
+            return True, "LEFT OK"
 
-            (0.0,0.0,0.0),
+         elif direction == "HEAD_RIGHT":
+            return True, "RIGHT OK"
 
-            (-30.0,-30.0,-30.0),
-
-            (30.0,-30.0,-30.0),
-
-            (-25.0,30.0,-30.0),
-
-            (25.0,30.0,-30.0),
-
-            (0.0,65.0,-5.0)
-
-        ])
-
-        focal = w
-
-        camera_matrix = np.array([
-
-            [focal,0,w/2],
-
-            [0,focal,h/2],
-
-            [0,0,1]
-
-        ])
-
-        dist = np.zeros((4,1))
-
-        success, rvec, tvec = cv2.solvePnP(
-
-            model_points,
-
-            image_points,
-
-            camera_matrix,
-
-            dist,
-
-            flags=cv2.SOLVEPNP_ITERATIVE
-
-        )
-
-        if not success:
-            return None
-
-        rot,_ = cv2.Rodrigues(rvec)
-
-        proj = np.hstack((rot,tvec))
-
-        _,_,_,_,_,_,euler = cv2.decomposeProjectionMatrix(proj)
-
-        pitch = float(euler[0])
-        yaw   = float(euler[1])
-        roll  = float(euler[2])
-
-        return pitch,yaw,roll
-    def check(self, frame):
-
-        pose = self.estimate(frame)
-
-        if pose is None:
-
-            return False,"NO FACE"
-
-        pitch,yaw,roll = pose
-
-        if abs(yaw) > 15:
-
-            return True,"HEAD POSE OK"
-
-        return False,"TURN YOUR HEAD LEFT OR RIGHT"
+        return False, message
     def reset(self):
-        self.previous_yaw = None
-        self.move_count = 0
+      self.hold_count = 0
+      self.miss_count = 0
+      self.base_yaw = None
+      self.base_pitch = None
+      self.last_direction = None
+      

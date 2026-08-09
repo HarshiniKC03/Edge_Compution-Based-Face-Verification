@@ -1,0 +1,488 @@
+/*======================================================
+            GOOGLE FONT
+======================================================*/
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+html,
+body{
+    width:100%;
+    height:100%;
+}
+
+/*======================================================
+            BODY
+======================================================*/
+
+body{
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+
+    padding:40px;
+
+    overflow:hidden;
+
+    position:relative;
+
+    background:
+    linear-gradient(
+        rgba(236,245,255,.70),
+        rgba(236,245,255,.78)
+    ),
+    url("images/parliament.png");
+
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+
+}
+
+/* Dark blur overlay */
+
+body::before{
+
+    content:"";
+
+    position:absolute;
+
+    inset:0;
+
+    backdrop-filter:blur(6px);
+
+    background:rgba(255,255,255,.10);
+
+}
+
+/*======================================================
+                MAIN CARD
+======================================================*/
+
+.main-card{
+
+    position:relative;
+
+    z-index:5;
+
+    width:100%;
+
+    max-width:950px;
+
+    padding:50px;
+
+    background:rgba(255,255,255,.63);
+
+    backdrop-filter:blur(20px);
+    -webkit-backdrop-filter:blur(20px);
+
+    border:1px solid rgba(255,255,255,.45);
+
+    border-radius:28px;
+
+    box-shadow:
+
+    0 25px 70px rgba(0,0,0,.15);
+
+    text-align:center;
+
+}
+
+/*======================================================
+                HEADING
+======================================================*/
+
+.main-card h1{
+
+    color:#143c7d;
+
+    font-size:44px;
+
+    font-weight:700;
+
+    margin-bottom:15px;
+
+}
+
+.subtitle{
+
+    font-size:18px;
+
+    color:#555;
+
+    line-height:1.8;
+
+    max-width:650px;
+
+    margin:auto;
+
+    margin-bottom:45px;
+
+}
+
+/*======================================================
+                CARD CONTAINER
+======================================================*/
+
+/*======================================================
+                CARD CONTAINER
+======================================================*/
+
+.card-container{
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:stretch;
+
+    gap:25px;
+
+    margin-top:8px;
+
+}
+
+/*======================================================
+                OPTION CARD
+======================================================*/
+
+.option-card{
+
+    flex:1;
+
+    max-width:280px;
+
+    background:rgba(255,255,255,.92);
+
+    border-radius:18px;
+
+    padding:25px 20px;
+
+    text-align:center;
+
+    border:2px solid transparent;
+
+    box-shadow:0 8px 22px rgba(0,0,0,.08);
+
+    transition:.35s;
+
+    cursor:pointer;
+
+}
+
+.option-card:hover{
+
+    transform:translateY(-8px);
+
+    box-shadow:0 20px 45px rgba(0,0,0,.15);
+
+}
+
+.voter-card:hover{
+
+    border-color:#1976ff;
+
+}
+
+.candidate-card:hover{
+
+    border-color:#16a34a;
+
+}
+
+/*==================== ICON ====================*/
+
+.icon{
+
+    width:72px;
+
+    height:72px;
+
+    border-radius:50%;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    margin:auto;
+
+    margin-bottom:18px;
+
+    font-size:32px;
+
+    color:#fff;
+
+}
+
+.voter-card .icon{
+
+    background:linear-gradient(135deg,#2d8cff,#0f5ee6);
+
+}
+
+.candidate-card .icon{
+
+    background:linear-gradient(135deg,#2ecc71,#16954d);
+
+}
+
+/*==================== TEXT ====================*/
+
+.option-card h2{
+
+    font-size:24px;
+
+    color:#123c78;
+
+    margin-bottom:12px;
+
+}
+
+.option-card p{
+
+    font-size:14px;
+
+    color:#666;
+
+    line-height:1.6;
+
+    margin-bottom:20px;
+
+}
+
+/*==================== BUTTON ====================*/
+
+.option-card button{
+
+    border:none;
+
+    padding:11px 24px;
+
+    border-radius:10px;
+
+    color:#fff;
+
+    font-size:14px;
+
+    font-weight:600;
+
+    cursor:pointer;
+
+    transition:.3s;
+
+}
+
+.voter-card button{
+
+    background:linear-gradient(135deg,#2d8cff,#0f5ee6);
+
+}
+
+.candidate-card button{
+
+    background:linear-gradient(135deg,#2ecc71,#16954d);
+
+}
+
+.option-card button:hover{
+
+    transform:scale(1.05);
+
+}
+
+/*======================================================
+                BACK TO HOME
+======================================================*/
+
+.back-home{
+
+    display:flex;
+
+    justify-content:flex-end;
+
+    align-items:center;
+
+    margin-top:35px;
+
+    text-decoration:none;
+
+    color:#1565c0;
+
+    font-size:16px;
+
+    font-weight:600;
+
+    transition:.3s;
+
+}
+
+.back-home i{
+
+    margin-right:8px;
+
+}
+
+.back-home:hover{
+
+    color:#0d47a1;
+
+    transform:translateX(-4px);
+
+}
+
+/*======================================================
+                PREMIUM EFFECTS
+======================================================*/
+
+.main-card{
+
+    overflow:hidden;
+
+}
+
+.main-card::before{
+
+    content:"";
+
+    position:absolute;
+
+    top:-120px;
+
+    right:-120px;
+
+    width:260px;
+
+    height:260px;
+
+    background:rgba(66,165,245,.12);
+
+    border-radius:50%;
+
+    filter:blur(50px);
+
+}
+
+.main-card::after{
+
+    content:"";
+
+    position:absolute;
+
+    bottom:-140px;
+
+    left:-120px;
+
+    width:260px;
+
+    height:260px;
+
+    background:rgba(76,175,80,.10);
+
+    border-radius:50%;
+
+    filter:blur(55px);
+
+}
+
+/*======================================================
+                HOVER EFFECT
+======================================================*/
+
+.option-card:hover .icon{
+
+    transform:scale(1.08);
+
+    transition:.35s;
+
+}
+
+.option-card:hover h2{
+
+    color:#0d47a1;
+
+}
+
+.option-card button i{
+
+    margin-left:8px;
+
+    transition:.3s;
+
+}
+
+.option-card:hover button i{
+
+    transform:translateX(4px);
+
+}
+
+/*======================================================
+                RESPONSIVE
+======================================================*/
+
+@media (max-width:900px){
+
+    body{
+
+        padding:20px;
+
+    }
+
+    .main-card{
+
+        max-width:100%;
+
+        padding:35px 25px;
+
+    }
+
+    .main-card h1{
+
+        font-size:32px;
+
+    }
+
+    .subtitle{
+
+        font-size:16px;
+
+        margin-bottom:30px;
+
+    }
+
+    .card-container{
+
+        flex-direction:column;
+
+        align-items:center;
+
+        gap:20px;
+
+    }
+
+    .option-card{
+
+        max-width:100%;
+
+        width:100%;
+
+    }
+
+    .back-home{
+
+        justify-content:center;
+
+        margin-top:25px;
+
+    }
+
+}
