@@ -761,13 +761,43 @@ async function submitVote(){
 
         const result = await response.json();
 
-        if(result.success){
+        if (result.success) {
 
-            document.getElementById(
-                "success-overlay"
-            ).style.display = "flex";
+    // Show success message
+    document.getElementById("success-overlay").style.display = "flex";
 
-        }else{
+    // After 3 seconds, return to authentication screen
+    setTimeout(async () => {
+
+        // Hide success message
+        document.getElementById("success-overlay").style.display = "none";
+
+        // Hide voting screen
+        document.getElementById("vote-screen").style.display = "none";
+
+        // Show authentication screen
+        document.getElementById("auth-screen").style.display = "flex";
+
+        // Reset vote variables
+        selectedCard = null;
+        slidedCard = null;
+        window.verifiedUser = null;
+
+        // Reset authentication UI
+        authBtn = document.getElementById("auth-btn");
+        authBtn.disabled = false;
+        authBtn.innerHTML = "▶ Authenticate Face";
+
+        document.getElementById("status-text").innerText = "READY";
+
+        // Reset backend authentication state
+        await fetch("http://127.0.0.1:5000/reset_auth", {
+            method: "POST"
+        });
+
+    }, 3000); // 3 seconds
+
+} else{
 
             alert(
                 result.msg ||
@@ -787,16 +817,23 @@ async function startAuth(){
 
     authBtn = document.getElementById("auth-btn");
 
-    authBtn.disabled = true;
-    authBtn.innerHTML = "AUTHENTICATING...";
-    authenticating = true;
+verificationStopped = false;
+blinkDetectedShown = false;
 
-    document.getElementById("status-text").innerText =
-        "AUTHENTICATING...";
+await fetch("http://127.0.0.1:5000/reset_auth", {
+    method: "POST"
+});
 
-    clearInterval(window.authTimer);
+authBtn.disabled = true;
+authBtn.innerHTML = "AUTHENTICATING...";
+authenticating = true;
 
-    sendFrame();
+document.getElementById("status-text").innerText =
+    "AUTHENTICATING...";
+
+clearInterval(window.authTimer);
+
+sendFrame();
 }
 async function showVoteScreen() {
 
@@ -839,15 +876,21 @@ async function startCamera() {
     }
 
 }
+let blinkDetectedShown = false;
+let frameDelay = 50;
 
-async function sendFrame(){
-    console.log("sendFrame started");
-    if(!authenticating){
-     return;
+let verificationStopped = false;
+
+async function sendFrame() {
+
+    if (!authenticating || verificationStopped) {
+        return;
     }
+
+    console.log("sendFrame started");
+
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
-
     const ctx = canvas.getContext("2d");
 
     ctx.drawImage(
@@ -864,11 +907,9 @@ async function sendFrame(){
         "http://127.0.0.1:5000/process_frame",
         {
             method: "POST",
-
             headers: {
                 "Content-Type": "application/json"
             },
-
             body: JSON.stringify({
                 image: image
             })
@@ -876,42 +917,149 @@ async function sendFrame(){
     );
 
     const result = await response.json();
-    console.log(result);
-    document.getElementById("status-text").innerText = result.status;
 
-// Stop only for final states
-    if(result.status === "SPOOF DETECTED"){
-    authenticating = false;
-    authBtn.disabled = false;
-    authBtn.innerHTML = "▶ Authenticate Face";
-    return;
+    console.log(result);
+
+    const statusText = document.getElementById("status-text");
+
+    statusText.innerText = result.status;
+
+
+    // ==========================================
+    // PHONE SCREEN DETECTED
+    // ==========================================
+
+    if (
+        result.status === "PHONE SCREEN DETECTED" 
+    ) {
+
+        verificationStopped = true;
+        authenticating = false;
+
+        statusText.innerText =
+            "PHONE SCREEN DETECTED";
+
+        authBtn.disabled = false;
+        authBtn.innerHTML = "▶ Authenticate Face";
+
+        console.log("🛑 VERIFICATION STOPPED: PHONE SCREEN");
+
+        return;
     }
-    if(result.status === "FACE NOT MATCHED"){
+
+
+    // ==========================================
+    // SPOOF DETECTED
+    // ==========================================
+
+    if (result.status === "SPOOF DETECTED") {
+
+        verificationStopped = true;
+        authenticating = false;
+
+        authBtn.disabled = false;
+        authBtn.innerHTML = "▶ Authenticate Face";
+
+        return;
+    }
+
+
+    // ==========================================
+    // FACE NOT MATCHED
+    // ==========================================
+
+    if (result.status === "FACE NOT MATCHED") {
+
+        verificationStopped = true;
+        authenticating = false;
+
+        authBtn.disabled = false;
+        authBtn.innerHTML = "▶ Authenticate Face";
+
+        return;
+    }
+
+
+    // ==========================================
+    // VERIFIED
+    // ==========================================
+if (result.verified) {
+
     authenticating = false;
+    verificationStopped = true;
+
     authBtn.disabled = false;
     authBtn.innerHTML = "▶ Authenticate Face";
-    return;
-    } 
-    if(result.verified){
-      authenticating = false;
-    authBtn.disabled = false;
-    authBtn.innerHTML = "▶ Authenticate Face";
+
     window.verifiedUser = {
         voter_id: result.voter_id,
         name: result.name
     };
 
-    document.getElementById("status-text").innerText = "VERIFIED";
+    statusText.innerText = "CHECKING VOTING STATUS...";
 
-    await showVoteScreen();
+    try {
+
+        const response = await fetch(
+            "http://127.0.0.1:5000/check_vote_status",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    voter_id: result.voter_id
+                })
+            }
+        );
+
+        const voteStatus = await response.json();
+
+        // Person has already voted
+        if (voteStatus.already_voted) {
+
+            statusText.innerText = "ALREADY VOTED";
+
+            alert("This voter has already cast their vote.");
+
+            // Reset authentication
+            window.verifiedUser = null;
+
+            await fetch("http://127.0.0.1:5000/reset_auth", {
+                method: "POST"
+            });
+
+            return;
+        }
+
+        // Person has not voted → open voting page
+        statusText.innerText = "VERIFIED";
+
+        await showVoteScreen();
+
+    } catch (error) {
+
+        console.error(error);
+
+        statusText.innerText = "STATUS CHECK FAILED";
+
+        alert("Unable to check voting status.");
+
+    }
+
     return;
-  }
-  if(authenticating){
-    setTimeout(sendFrame, 100);
-  }
-  console.log("Scheduling next frame");
 }
 
+    // ==========================================
+    // NEXT FRAME
+    // ==========================================
+
+    if (authenticating && !verificationStopped) {
+
+        setTimeout(sendFrame, frameDelay);
+
+    }
+}
 window.onload = async function () {
 
     await fetch("http://127.0.0.1:5000/reset_auth", {

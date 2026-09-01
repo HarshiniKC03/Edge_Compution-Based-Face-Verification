@@ -1,0 +1,362 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+% ---------- packages ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}                 % Times New Roman-like text and math font
+\usepackage[left=0.75in,right=0.75in,top=0.75in,bottom=0.85in,columnsep=0.28in]{geometry}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\graphicspath{{media/}}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+
+% ---------- colors ----------
+\definecolor{navy}{RGB}{31,56,100}
+
+% ---------- header / footer ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\small Privacy-Preserving Edge Face Verification for Secure Voter Authentication}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\headheight}{14pt}
+
+% ---------- paragraph / spacing ----------
+\setlength{\parindent}{0.18in}
+\setlength{\parskip}{2pt}
+\linespread{1.02}
+
+% ---------- section heading style ----------
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+
+\titleformat{\section}
+  {\normalfont\bfseries\fontsize{10.5}{12}\selectfont}
+  {\thesection.}{0.5em}{\MakeUppercase}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+
+\titleformat{\subsection}
+  {\normalfont\bfseries\itshape\fontsize{9.5}{11}\selectfont}
+  {\thesubsection.}{0.4em}{}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+
+% ---------- caption style ----------
+\captionsetup{font=scriptsize,justification=centering,labelformat=empty,skip=3pt}
+
+% ---------- list style ----------
+\setlist[itemize]{leftmargin=1.1em, itemsep=0.5pt, topsep=1pt, parsep=0pt}
+
+\begin{document}
+
+% ================= TITLE BLOCK (single column) =================
+\twocolumn[
+  {\centering
+    {\LARGE\bfseries A Privacy-Preserving Edge Computation-Based Face Verification System for Secure Voter Authentication}\par
+    \vspace{8pt}
+
+    % ================= FIRST ROW (3 AUTHORS) =================
+    \begin{minipage}[t]{0.31\textwidth}
+      \centering
+      {\normalsize\textbf{Supriya}}\\
+      {\scriptsize\textit{Department of Information Science and Engineering}}\\
+      {\scriptsize\textit{Nitte Meenakshi Institute of Technology}}\\
+      {\scriptsize Bengaluru, Karnataka, India}\\
+      {\scriptsize r.supriya@nmit.ac.in}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.31\textwidth}
+      \centering
+      {\normalsize\textbf{Mohammed Maqsood}}\\
+      {\scriptsize\textit{Department of Information Science and Engineering}}\\
+      {\scriptsize\textit{Nitte Meenakshi Institute of Technology}}\\
+      {\scriptsize Bengaluru, Karnataka, India}\\
+      {\scriptsize mohammedmaqsood626@gmail.com}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.31\textwidth}
+      \centering
+      {\normalsize\textbf{Harshini K C}}\\
+      {\scriptsize\textit{Department of Information Science and Engineering}}\\
+      {\scriptsize\textit{Nitte Meenakshi Institute of Technology}}\\
+      {\scriptsize Bengaluru, Karnataka, India}\\
+      {\scriptsize harshinigowda730@gmail.com}
+    \end{minipage}
+
+    \vspace{6pt}
+
+    % ================= SECOND ROW (2 AUTHORS) =================
+    \begin{minipage}[t]{0.35\textwidth}
+      \centering
+      {\normalsize\textbf{S Preetham}}\\
+      {\scriptsize\textit{Department of Information Science and Engineering}}\\
+      {\scriptsize\textit{Nitte Meenakshi Institute of Technology}}\\
+      {\scriptsize Bengaluru, Karnataka, India}\\
+      {\scriptsize preethush0308@gmail.com}
+    \end{minipage}
+    \hspace{0.06\textwidth}
+    \begin{minipage}[t]{0.35\textwidth}
+      \centering
+      {\normalsize\textbf{Yashwanth N}}\\
+      {\scriptsize\textit{Department of Information Science and Engineering}}\\
+      {\scriptsize\textit{Nitte Meenakshi Institute of Technology}}\\
+      {\scriptsize Bengaluru, Karnataka, India}\\
+      {\scriptsize yashwanthyashu5595@gmail.com}
+    \end{minipage}
+
+    \vspace{8pt}
+  }
+  \thispagestyle{plain}
+]
+
+% ================= BODY (two columns) =================
+
+\noindent\textbf{\textit{Abstract}---}\textit{Biometric credentials cannot be reset once compromised, making template privacy a central concern for facial verification systems. This paper presents a face-verification subsystem implemented for a digital voter registration and voting portal, where all biometric computation executes locally on Flask services rather than a remote API. During enrollment, five webcam frames are validated for quality and liveness, and encoded using InsightFace ArcFace into a 512-dimensional embedding, which is averaged and protected via Fernet encryption before local SQLite storage. During authentication, live frames undergo a multi-stage validation pipeline (quality, MiniFASNet liveness, behavioral challenge, replay, and trust score) before the embedding is projected into a session-specific 128-dimensional cancelable representation and verified via cosine similarity (threshold 0.72). We report a successful verification instance (score 0.7608) demonstrating a functional local pipeline.}
+
+\vspace{2pt}
+\noindent\textbf{\textit{Keywords}---}\textit{edge computing; face verification; InsightFace; ArcFace; cancelable biometrics; template protection; liveness detection; replay detection; cosine similarity; voter authentication.}
+
+\vspace{2pt}
+
+\section{Introduction}
+
+Digital identity systems increasingly rely on biometric verification for rapid, contactless authentication. In applications governing voter registration and voting, however, convenience must be balanced against biometric data privacy: unlike passwords, compromised facial templates cannot be reissued.
+
+This paper documents a face-verification subsystem for a digital voter registration and voting portal [10]. The system comprises a browser frontend, local Flask backend services (ports 5000 and 5001), a SQLite database, an InsightFace/ArcFace recognizer (Buffalo\_L), and a MiniFASNet anti-spoofing module. All biometric computation executes locally on localhost (127.0.0.1) without delegating inference to remote cloud APIs.
+
+The primary contributions of this work are:
+\begin{itemize}
+  \item Local browser-to-Flask biometric processing preventing transmission of facial data to remote cloud services.
+  \item A five-sample enrollment procedure with per-frame quality and liveness filtering prior to template creation.
+  \item 512-dimensional ArcFace embedding generation protected via Fernet encryption before local SQLite storage.
+  \item Session-specific, HMAC-derived cancelable projection (512-D $\rightarrow$ 128-D) used only during verification.
+\end{itemize}
+
+\section{Related Work}
+
+Deep face verification represents detected faces as fixed-length embeddings and determines identity via distance or similarity metrics. ArcFace introduced an additive angular-margin loss that maximizes inter-class separation while preserving intra-class compactness [1]. Our system employs an ArcFace recognizer via InsightFace under CPU execution.
+
+A distinct line of research addresses edge biometric privacy. Xie et al. explored lifecycle privacy in edge IoT using local differential privacy with terminal authentication [2]. Chamikara et al. proposed differential privacy perturbation for controlled facial feature release [3], while Song et al. investigated homomorphic encryption for encrypted-domain comparison [4]. In contrast, our system maintains an encrypted 512-D template and applies a session-specific 512-to-128 projection during verification. Lightweight models such as EdgeFace [5] optimize mobile hardware, while MediaPipe Face Mesh [6] provides auxiliary landmark tracking (blink, pose, mouth motion) for liveness verification.
+
+\begin{table}[H]
+\centering
+\scriptsize
+{\centering TABLE I. COMPARISON OF REPRESENTATIVE FACE VERIFICATION APPROACHES\par}
+\vspace{2pt}
+\renewcommand{\arraystretch}{1.08}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{|l|p{2.3cm}|p{2.4cm}|p{2.2cm}|}
+\hline
+\textbf{Approach} & \textbf{Main Privacy Idea} & \textbf{Recognition / Verification} & \textbf{Relation to This Project} \\
+\hline
+Conventional & Access control; facial data leaves device & Deep-CNN embeddings & Motivates local processing \\
+\hline
+Xie et al. [2] & Lifecycle + local differential privacy & Terminal-side authentication & Related edge privacy design \\
+\hline
+Chamikara [3] & Differential privacy / perturbation & Privacy-controlled release & Related template protection \\
+\hline
+Song et al. [4] & Homomorphic encryption & Encrypted-domain matching & Outsourced privacy, higher cost \\
+\hline
+EdgeFace [5] & Efficient edge-oriented design & Lightweight face embeddings & Alternative; not implemented \\
+\hline
+This project & Local processing, Fernet, cancelable projection & 512-D ArcFace $\rightarrow$ 128-D session projection & Implemented prototype system \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+Existing privacy-preserving verification architectures typically focus on a single isolated dimension\textemdash local execution, encrypted matching, or presentation-attack detection. This work integrates local processing, Fernet template encryption, cancelable session projection, and multi-stage liveness checks within a complete voter authentication and voting workflow.
+
+\section{Proposed Methodology and System Architecture}
+
+\subsection{System Architecture}
+
+The system is organized into three components: a frontend of HTML, CSS, and JavaScript; a backend containing the Flask services together with database, recognition, and security modules; and a bundled Silent-Face-Anti-Spoofing module supplying the MiniFASNet inference implementation and pretrained weights [9]. The backend exposes a registration service on local port 5001 and a combined authentication/voting service on local port 5000. A SQLite database, voters.db, stores voter identity fields, an encrypted biometric template, a per-user salt, and registration/voting-state flags, alongside separate tables for candidates and vote counts\textemdash connecting biometric verification directly to the voting workflow rather than treating it as an isolated function. Fig. 1 summarizes the end-to-end architecture.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\linewidth]{image1.png}
+\caption{Fig. 1. Overall system architecture: browser frontend, local registration and authentication/voting Flask services, InsightFace/ArcFace recognition, liveness and security modules, session-specific cancelable transformation, and encrypted SQLite storage.}
+\end{figure}
+
+\subsection{Registration Workflow}
+
+The frontend validates voter information and requests webcam access at 640$\times$480 resolution, automatically capturing five JPEG frames at approximately one-second intervals and transmitting them as base64-encoded images to the /register endpoint. The service validates the submitted voter identifier against a pre-imported voter list and rejects an attempt by an already-registered voter.
+
+Each frame is decoded and passed to a FaceRecognizer component built on InsightFace FaceAnalysis with the Buffalo\_L model under CPU execution, which requires exactly one detected face and returns a normalized 512-dimensional ArcFace embedding. The corresponding face crop is evaluated for blur, brightness, contrast, size, sharpness, and centering, and a silent liveness check is applied using the two bundled MiniFASNet models. Only frames that pass these checks are retained; the resulting valid embeddings are averaged and re-normalized to form the enrollment template, which is encrypted and stored as described in Section III-D.
+
+\subsection{Authentication Workflow}
+
+Authentication is exposed through the /process\_frame endpoint, which accepts one base64-encoded camera frame per request. After a single face and its 512-dimensional embedding are obtained, a sequence of checks establishes that the presented face is live and suitable for comparison before any biometric matching occurs: face-quality validation (blur, brightness, contrast, size, sharpness, centering); screen-flicker analysis based on brightness history and Hough-line evidence characteristic of a phone or monitor screen; MiniFASNet liveness detection requiring two consistent live-classified frames; a randomized behavioral challenge drawn from head-left, head-right, blink, and mouth-motion actions, verified through MediaPipe landmark geometry, eye-aspect-ratio blink detection, and mouth-aspect-ratio motion detection [6]; a secondary stage of texture analysis and MediaPipe-based depth-variation estimation when liveness confidence is lower; replay analysis using optical flow, motion uniformity, direction variance, and frame correlation over a short frame history; and an adaptive trust score that accumulates evidence from successful checks, halting authentication if the trust or liveness score falls below a configured minimum.
+
+Once these checks succeed, two accepted embeddings captured at least 0.2 seconds apart are averaged and re-normalized to form a query vector. For each registered voter, the corresponding encrypted reference template is decrypted, normalized, and projected together with the query using the session-specific transformation described in Section III-E; cosine similarity is computed between the resulting 128-dimensional representations, and the highest-scoring match is compared against a fixed threshold of 0.72. A score at or above the threshold yields a successful verification response containing the matched voter's identity and similarity score. Fig. 2 summarizes this pipeline.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\linewidth]{image2.png}
+\caption{Fig. 2. Authentication workflow: live-frame quality checks, MiniFASNet liveness, behavioral challenge, secondary liveness/replay/screen/texture/depth checks, embedding collection, secure verification, and threshold-based decision.}
+\end{figure}
+
+\subsection{Face Representation and Template Generation}
+
+The identity representation is produced by InsightFace FaceAnalysis using the Buffalo\_L model under CPU execution, accepting only a single detected face per frame; the resulting ArcFace embedding has 512 components and is L2-normalized before further processing. Let $e_i$ denote the normalized embedding obtained from the $i$-th of five valid enrollment frames. The enrollment template is computed as the re-normalized mean of the five embeddings:
+
+\begin{equation}
+\bar{e} = \frac{1}{5}\sum_{i=1}^{5} e_i, \qquad e_{\text{enroll}} = \bar{e}\,/\,\|\bar{e}\|_2
+\end{equation}
+
+Averaging in this way reduces the influence of any single captured frame on the stored template.
+
+The resulting template is not stored as a plaintext vector. It is serialized with Python's pickle module and encrypted using the Fernet implementation from the cryptography package. The Fernet key is derived by hashing a locally stored device key with SHA-256 and encoding the digest in the URL-safe Base64 form Fernet requires; the device key itself is loaded from a local file by the key-management module. This is an application-level, software-based key-handling scheme, and the implementation does not rely on a hardware-backed trusted execution environment.
+
+\subsection{Session-Specific Cancelable Projection and Matching}
+
+At verification time, the system derives a session key from the voter identifier, a per-user salt, and a freshly generated 32-byte session nonce. A context string combining the device key, user salt, and session key is authenticated with HMAC-SHA256 to derive a deterministic seed, from which a 128$\times$512 Gaussian projection matrix $P$ is generated. The normalized 512-dimensional embedding $e$ is transformed and re-normalized to obtain a 128-dimensional, session-specific representation:
+
+\begin{equation}
+z = \text{normalize}(Pe), \qquad P \text{ is a } 128\times512 \text{ real-valued matrix}
+\end{equation}
+
+Because $P$ is regenerated from session-specific context on each verification attempt, the system never persists a single reusable 128-dimensional template. The 512-dimensional value from Section III-D is the underlying identity embedding, while $z$ is a derived, session-specific comparison representation used only during matching; the two are architecturally distinct.
+
+For a query representation $z_{r1}$ and reference representation $z_{r2}$, cosine similarity is computed as
+
+\begin{equation}
+S(z_{r1}, z_{r2}) = \frac{z_{r1} \cdot z_{r2}}{\|z_{r1}\|_2 \|z_{r2}\|_2}
+\end{equation}
+
+which reduces to a dot product because both representations are normalized. The engine selects the highest score among all registered voters and applies a fixed decision threshold of 0.72; this value is a configured implementation parameter and has not been empirically calibrated against a controlled dataset.
+
+\subsection{Liveness and Presentation-Attack Detection}
+
+Anti-spoofing is an implemented component of the system rather than a proposed addition. The bundled Silent-Face-Anti-Spoofing implementation [9] contains two pretrained MiniFASNet models\textemdash 2.7\_80x80\_MiniFASNetV2 and 4\_0\_0\_80x80\_MiniFASNetV1SE\textemdash whose real/spoof outputs must agree consistently across successive frames. Complementary checks operate on facial motion, landmark geometry, image texture, estimated depth variation, and screen flicker, implemented with OpenCV [7] and scikit-image texture descriptors. These mechanisms function as heuristic, model-based mitigations against presentation attacks; the system has not been evaluated against a controlled spoof-attack benchmark, so no numerical detection rate is reported.
+
+\section{Implementation and Experimental Setup}
+
+Table II summarizes the technology stack used by the implemented system. The dependency manifest additionally includes Flask-CORS, ONNX Runtime as the InsightFace inference backend, SciPy, and PyTorch/TorchVision, the last of which is required by the bundled anti-spoofing module.
+
+\begin{table}[h]
+\centering
+\scriptsize
+{\centering TABLE II. TECHNOLOGY STACK USED IN THE IMPLEMENTED SYSTEM\par}
+\vspace{3pt}
+\renewcommand{\arraystretch}{1.1}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{|p{3.2cm}|p{3.8cm}|p{3.5cm}|}
+\hline
+\textbf{Layer / Module} & \textbf{Implemented Technology} & \textbf{Role} \\
+\hline
+Frontend \& camera capture & HTML5, CSS3, JavaScript, getUserMedia & Registration, admin, authentication, voting UI; 640$\times$480 capture \\
+\hline
+Registration / Auth APIs & Flask + Flask-CORS, localhost:5001 / :5000 & Voter validation and template creation; live verification APIs \\
+\hline
+Face recognition & InsightFace Buffalo\_L / ArcFace & 512-D face embedding and detection \\
+\hline
+Liveness detection & MiniFASNet V1SE + V2 [9] & Silent anti-spoofing inference \\
+\hline
+Landmark-based checks & MediaPipe Face Mesh [6] & Head pose, blink, mouth motion, depth \\
+\hline
+Image / texture analysis & OpenCV [7], scikit-image (LBP, GLCM) & Frame decoding, quality, optical flow, texture \\
+\hline
+Template protection & cryptography (Fernet) & Encryption of stored 512-D template \\
+\hline
+Cancelable transform & HMAC-SHA256 + deterministic projection & Session-specific 128-D representation \\
+\hline
+Storage \& data import & SQLite [8]; pandas, voter\_list.xlsx & Voter/candidate/vote persistence \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+The registration and authentication services share a common Recognition module (face detection and embedding generation) and Security module (device-key management, Fernet encryption/decryption, session-key derivation), keeping biometric processing logic reusable across enrollment and verification. Persistent voter, candidate, and vote data are held in three SQLite tables (Table III); the template column stores an encrypted BLOB rather than a plaintext ArcFace vector, and an associated user-salt value supports session-specific key derivation at verification time.
+
+\begin{table}[h]
+\centering
+\scriptsize
+{\centering TABLE III. DATABASE DESIGN\par}
+\vspace{3pt}
+\renewcommand{\arraystretch}{1.1}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{|l|p{4.2cm}|p{2.6cm}|}
+\hline
+\textbf{Table} & \textbf{Important Fields} & \textbf{Purpose} \\
+\hline
+voters & voter\_id, name, email, phone, template, user\_salt, has\_voted, registered & Registered voter identity, protected template, and voting state \\
+\hline
+candidates & voter\_id, name, party, template, user\_salt, status & Candidate registration and approval workflow \\
+\hline
+votes & voter\_id, name, party, votes & Per-candidate vote counts \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+All reported evidence was produced on the repository's default CPU-based configuration; no dedicated GPU or embedded edge device was used, and voter records were bulk-imported from a spreadsheet using pandas prior to testing.
+
+\section{Results and Discussion}
+
+The repository contains one concrete successful-authentication record (auth\_result.json), reporting a successful outcome for voter identifier VOTER0001 with a similarity score of 0.7608049511909485 (Table IV), consistent with the configured 0.72 threshold. This constitutes evidence of a single working end-to-end verification instance and should not be interpreted as a statistical accuracy measurement: the repository does not support false-acceptance, false-rejection, ROC/DET, or latency figures, and a publication-strength evaluation would require genuine and impostor trials collected across multiple enrolled subjects and capture sessions under varying lighting, pose, and camera conditions.
+
+\begin{table}[h]
+\centering
+\scriptsize
+{\centering TABLE IV. REPOSITORY-SUPPORTED EXPERIMENTAL EVIDENCE\par}
+\vspace{3pt}
+\renewcommand{\arraystretch}{1.1}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{|p{2.8cm}|l|p{3.5cm}|}
+\hline
+\textbf{Evidence} & \textbf{Observed Value} & \textbf{Interpretation} \\
+\hline
+Successful auth & true & One verification instance documented \\
+\hline
+Similarity score & 0.7608 & Above configured 0.72 threshold \\
+\hline
+Formal accuracy / FAR / FRR & Not available & Requires genuine/impostor trials \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+Beyond this single measurement, the implementation demonstrates a meaningful systems-level integration. Registration accepts five samples, validates image quality and liveness on each, aggregates the resulting embeddings, and encrypts the enrollment template before storage. Authentication combines several independent signals\textemdash quality, liveness, behavioral challenge, replay, and trust score\textemdash before the biometric comparison itself is performed, which is a stronger design than a single cosine-similarity check in isolation because poor-quality frames and common presentation or replay conditions are rejected prior to identity matching.
+
+This score also illustrates why the 0.72 threshold should not be read as an accuracy claim: a single genuine score above threshold does not demonstrate reliable rejection of impostors, nor does it establish 0.72 as an optimal operating point. An operating threshold balancing false acceptance against false rejection would require genuine and impostor score distributions collected under controlled conditions.
+
+\section{Security and Privacy Considerations}
+
+The implemented system provides several concrete privacy and security properties: biometric processing is confined to local Flask services rather than a remote recognition API; enrollment templates are encrypted with Fernet prior to database insertion; the comparison representation is derived from a per-user salt and a fresh session nonce rather than a single static projection reused across all comparisons; and voter, candidate, and vote records are separated at the schema level. The authentication path additionally incorporates MiniFASNet liveness detection, behavioral challenges, and replay, screen, and texture analysis as defenses against basic presentation attacks. These protections remain software-level and prototype-stage, however: key handling relies on a locally stored device key rather than a hardware-backed trusted execution environment, and neither the cancelable projection nor the 0.72 decision threshold has been subjected to a formal cryptographic or empirical calibration analysis. They should accordingly be read as implemented mechanisms consistent with the design goals of local processing and template protection, rather than as a certified security guarantee.
+
+\section{Conclusion}
+
+This paper has documented a face-verification subsystem as implemented within a digital voter registration and voting portal. The system performs local biometric authentication using InsightFace Buffalo\_L and ArcFace to produce normalized 512-dimensional embeddings; registration aggregates five valid samples per enrollment and protects the resulting template with Fernet encryption prior to storage in SQLite. During authentication, MiniFASNet-based liveness detection is combined with behavioral challenges, image-quality checks, replay analysis, screen-flicker analysis, and texture and depth cues, and the final comparison uses a session-specific, HMAC-derived 128$\times$512 projection with cosine similarity against a threshold of 0.72. The repository provides evidence of one successful authentication event at a similarity score of 0.7608 but does not provide the controlled experimental dataset needed to support statistical performance claims; the system should accordingly be regarded as a functional prototype rather than a validated production biometric or election-security platform. Its principal contribution lies in integrating local processing, encrypted template storage, session-specific biometric transformation, and multi-stage liveness verification into a single working application.
+
+% ================= REFERENCES =================
+\begin{thebibliography}{10}
+
+\bibitem{arcface} J. Deng, J. Guo, N. Xue, and S. Zafeiriou, ``ArcFace: Additive Angular Margin Loss for Deep Face Recognition,'' in Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR), 2019.
+
+\bibitem{xie} Y. Xie, P. Li, N. Nedjah, B. B. Gupta, D. Taniar, and J. Zhang et al., ``Privacy protection framework for face recognition in edge-based Internet of Things,'' Cluster Computing, vol. 26, pp. 3017--3035, 2023.
+
+\bibitem{chamikara} M. A. P. Chamikara, P. Bertok, I. Khalil, D. Liu, and S. Camtepe, ``Privacy Preserving Face Recognition Utilizing Differential Privacy,'' Computers \& Security, vol. 97, Art. no. 101951, 2020.
+
+\bibitem{song} Z. Song, G. Wang, W. Yang, Y. Li, Y. Yu, Z. Wang, X. Zheng, and Y. Yang, ``Privacy-preserving method for face recognition based on homomorphic encryption,'' PLOS ONE, vol. 20, no. 2, e0314656, 2025.
+
+\bibitem{edgeface} A. George, C. Ecabert, H. O. Shahreza, K. Kotwal, and S. Marcel, ``EdgeFace: Efficient Face Recognition Model for Edge Devices,'' IEEE Trans. Biometrics, Behavior, and Identity Science, 2024.
+
+\bibitem{mediapipe} C. Lugaresi et al., ``MediaPipe: A Framework for Building Perception Pipelines,'' arXiv:1906.08172, 2019.
+
+\bibitem{opencv} G. Bradski, ``The OpenCV Library,'' Dr. Dobb's Journal of Software Tools, 2000.
+
+\bibitem{sqlite} D. R. Hipp, ``SQLite,'' SQLite Documentation, accessed 2026.
+
+\bibitem{silentface} MiniVision AI, ``Silent-Face-Anti-Spoofing,'' GitHub repository, 2020.
+\end{thebibliography}
+
+\end{document}

@@ -36,6 +36,7 @@ def enter_stage(stage):
         stage_start = time.perf_counter()
        
 current_stage = None
+
 mp_face_mesh = mp.solutions.face_mesh
 face_mesh = mp_face_mesh.FaceMesh(
     max_num_faces=1,
@@ -60,20 +61,14 @@ if FACE_DIR not in sys.path:
 from recognition import FaceRecognizer
 from auth.quality import FaceQuality
 from auth.liveness import LivenessDetector
-from auth.head_pose import HeadPose
-head_pose = HeadPose()
 from auth.blink import BlinkDetector
 blink = BlinkDetector()
-from auth.mouth_motion import MouthMotionDetector
-mouth = MouthMotionDetector()
-from auth.challenge import ChallengeManager
-challenge = ChallengeManager()
 from auth.depth_liveness import DepthLiveness
 depth_checker = DepthLiveness()
-from auth.replay_detector import ReplayDetector
+
 from auth.texture_analysis import TextureAnalysis
 from adaptive_auth import AdaptiveAuth
-replay = ReplayDetector()
+
 texture = TextureAnalysis()
 adaptive = AdaptiveAuth()
 from auth.screen_flicker import ScreenFlickerDetector
@@ -236,19 +231,32 @@ WHERE voter_id = ?
 def process_frame():
    global last_liveness_score
    global screen_attack
-   
+  
    if screen_attack:
-    reset_auth()
     return jsonify({
-        "status": "RESTART VERIFICATION",
+        "status": "PHONE SCREEN DETECTED",
         "verified": False,
-        "restart": True
+        "restart": False
     })
    data = request.get_json()
    image = data["image"].split(",")[1]
    image = base64.b64decode(image)
    image = np.frombuffer(image, np.uint8)
    frame = cv2.imdecode(image, cv2.IMREAD_COLOR)
+   # ===== LIGHTING DEBUG =====
+   gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+
+   mean_brightness = np.mean(gray)
+   bright_pixels = np.mean(gray > 245) * 100
+   dark_pixels = np.mean(gray < 50) * 100
+
+   print(
+    f"Brightness: {mean_brightness:.1f} | "
+    f"Dark: {dark_pixels:.2f}% | "
+    f"Bright: {bright_pixels:.2f}%"
+)
+
+  
    embedding, face = recognizer.get_embedding(frame)
    if embedding is None or face is None:
     return jsonify({
@@ -306,113 +314,32 @@ def process_frame():
    global auth_state
    global challenge_stage_done
   
-   
-# ---------------- HEAD POSE ----------------
-   if auth_state in ["HEAD_LEFT","HEAD_RIGHT"]:
-    enter_stage("HEAD")
-    passed, message = head_pose.check(frame,auth_state)
-    if not passed:
-        return jsonify({
-            "status": message,
-            "verified": False
-        })
-    adaptive.add(True,20)
-    challenge.complete()
-    if challenge.finished():
-       auth_state = "SECOND_CHECK"
-       return jsonify({
-        "status": "CHECKS PASSED",
-        "verified": False
-    })
-    auth_state = challenge.get()
-    next_challenge = auth_state
-    messages = {
 
-    "HEAD_LEFT": "TURN YOUR HEAD LEFT",
-
-    "HEAD_RIGHT": "TURN YOUR HEAD RIGHT",
-
-    "BLINK": "PLEASE BLINK",
-
-    "MOUTH": "OPEN YOUR MOUTH"
-
-}
-
-    return jsonify({
-    "status": messages[next_challenge],
-    "verified": False
-})
-# ---------------- BLINK ----------------
    if auth_state == "BLINK":
+
     enter_stage("BLINK")
+
     passed, message = blink.check(frame)
+
     if not passed:
+
         return jsonify({
             "status": message,
             "verified": False
         })
-    if passed:
-     adaptive.add(True, 20)
-     challenge.complete()
-     if challenge.finished():
-        auth_state = "SECOND_CHECK"
-        return jsonify({
-        "status": "CHECKS PASSED",
-        "verified": False
-    })
 
-     auth_state = challenge.get()
-     next_challenge = auth_state
-     messages = {
+    # Blink successfully detected
+    adaptive.add(True, 30)
 
-    "HEAD_LEFT": "TURN YOUR HEAD LEFT",
+    challenge_stage_done = True
 
-    "HEAD_RIGHT": "TURN YOUR HEAD RIGHT",
+    # Go directly to second security check
+    auth_state = "SECOND_CHECK"
 
-    "BLINK": "PLEASE BLINK",
-
-    "MOUTH": "OPEN YOUR MOUTH"
-
-}
     return jsonify({
-    "status": messages[next_challenge],
-    "verified": False
-})
-# ---------------- MOUTH ----------------
-   if auth_state == "MOUTH":
-    enter_stage("MOUTH")
-    passed, message = mouth.check(frame)
-    if not passed:
-        return jsonify({
-            "status": message,
-            "verified": False
-        })
-    if passed:
-     adaptive.add(True,20)
-     challenge.complete()
-     if challenge.finished():
-        auth_state = "SECOND_CHECK"
-        return jsonify({
-        "status": "CHECKS PASSED",
+        "status": "BLINK VERIFIED",
         "verified": False
     })
-     auth_state = challenge.get()
-     next_challenge = auth_state
-     messages = {
-
-    "HEAD_LEFT": "TURN YOUR HEAD LEFT",
-
-    "HEAD_RIGHT": "TURN YOUR HEAD RIGHT",
-
-    "BLINK": "PLEASE BLINK",
-
-    "MOUTH": "OPEN YOUR MOUTH"
-
-}
-     return jsonify({
-    "status": messages[next_challenge],
-    "verified": False
-})
    if auth_state=="SECOND_CHECK":
     texture_ok = True
     depth_ok = True
@@ -484,71 +411,88 @@ def process_frame():
 })
   
 # ---------------- MINIFASNET ----------------
+   # ---------------- MINIFASNET ----------------
    if auth_state == "LIVENESS":
-       global auth_start
-       if auth_start == 0:
+
+    global auth_start
+
+    if auth_start == 0:
         auth_start = time.perf_counter()
-       enter_stage("LIVENESS")
-       live, score = liveness.check(face_crop)
-       last_liveness_score = score
-       print("MiniFASNet:", score)
-       if live is None:
+
+    enter_stage("LIVENESS")
+   # ===== MINIFAS FACE DEBUG =====
+    # ===== BEFORE NORMALIZATION =====
+    face_gray = cv2.cvtColor(face_crop, cv2.COLOR_BGR2GRAY)
+    before_brightness = np.mean(face_gray)
+# ===== NORMALIZE ONLY FOR MINIFASNET ===== 
+    liveness_face = normalize_liveness_lighting(face_crop)
+
+# ===== AFTER NORMALIZATION =====
+    live_gray = cv2.cvtColor(liveness_face, cv2.COLOR_BGR2GRAY)
+    after_brightness = np.mean(live_gray)
+    print(
+    f"FACE LIGHTING -> "
+    f"Before: {before_brightness:.1f} | "
+    f"After: {after_brightness:.1f}"
+)
+
+    live, score = liveness.check(liveness_face)
+
+    last_liveness_score = score
+    print("MiniFASNet:", score)
+
+   
+    if live is None:
         return jsonify({
             "status": f"Liveness {liveness.real_frames}/2",
             "verified": False
         })
-       if live is False:
+
+    if live is False:
+
         reset_auth()
+
         return jsonify({
             "status": "SPOOF DETECTED",
             "verified": False
         })
-    # MiniFASNet passed
-       adaptive.add(True, 30)
-    # ALWAYS ask a random challenge
-       challenge.new()
-       auth_state = challenge.get()
-       return jsonify({
-        "status": "LIVENESS CHECKED PLEASE COMPLETE LIVENESS CHALLENGE",
+
+    # ==========================================
+    # MINIFASNET PASSED
+    # ==========================================
+
+    adaptive.add(True, 30)
+
+    # ONLY BLINK CHALLENGE
+    auth_state = "BLINK"
+
+    return jsonify({
+        "status": "PLEASE BLINK",
         "verified": False
     })
     
    # ---------------- WAIT ----------------
-   global replay_checked
    if auth_state == "WAIT":
-    
+
     if time.time() - wait_start < 1.0:
         return jsonify({
-            "status":"KEEP LOOKING AT CAMERA",
-            "verified":False
+            "status": "KEEP LOOKING AT CAMERA",
+            "verified": False
         })
 
-    replay_ok, msg = replay.check(frame)
-    if replay_ok is None:
-        return jsonify({
-            "status":msg,
-            "verified":False
-        })
-    if replay_ok is False:
-      adaptive.add(False, 25)
-      reset_auth()
-      return jsonify({
-        "status":"REPLAY ATTACK",
-        "verified":False
-    })
+    # Replay detector removed.
+    # Continue directly to embedding collection.
 
-    if replay_ok is True:
-
-    # Reject spoof before collecting embeddings
-      if last_liveness_score < 0.80:
+    if last_liveness_score < 0.80:
         reset_auth()
         return jsonify({
             "status": "LIVENESS FAILED",
             "verified": False
         })
-      auth_state = "COLLECT"
 
-      return jsonify({
+    auth_state = "COLLECT"
+
+    return jsonify({
         "status": "LIVE MOTION",
         "verified": False
     })
@@ -638,8 +582,30 @@ def process_frame():
         "status": "FACE NOT MATCHED",
         "verified": False
     })
-   
 
+def normalize_liveness_lighting(face_crop):
+    """
+    Normalize face brightness specifically for MiniFASNet.
+    """
+
+    lab = cv2.cvtColor(face_crop, cv2.COLOR_BGR2LAB)
+
+    l, a, b = cv2.split(lab)
+
+    current_mean = np.mean(l)
+
+    # Target based on successful MiniFASNet samples
+    target_mean = 75.0
+
+    if current_mean > 0:
+        scale = target_mean / current_mean
+        l = np.clip(l.astype(np.float32) * scale, 0, 255).astype(np.uint8)
+
+    lab = cv2.merge((l, a, b))
+
+    normalized = cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+
+    return normalized
 @app.route("/reset_auth", methods=["POST"])
 def reset_auth_api():
     global screen_attack
@@ -674,20 +640,62 @@ def reset_auth():
     screen_attack = False
     screen.prev_gray = None
     embeddings.clear()
-    challenge.reset()
     liveness.reset()
     blink.reset()
-    mouth.reset()
-    head_pose.reset()
     adaptive.reset()
-    replay.reset()
     screen.reset()
-    global replay_checked
-    replay_checked = False
     stage_times.clear()
     current_stage = None
     stage_start = time.perf_counter()
 
+@app.route("/check_vote_status", methods=["POST"])
+def check_vote_status():
+
+    try:
+        data = request.get_json()
+
+        voter_id = data.get("voter_id")
+
+        if not voter_id:
+            return jsonify({
+                "success": False,
+                "already_voted": False,
+                "msg": "Voter ID missing"
+            })
+
+        conn = connect_db()
+        cursor = conn.cursor()
+
+        cursor.execute(
+            "SELECT has_voted FROM voters WHERE voter_id = ?",
+            (voter_id,)
+        )
+
+        voter = cursor.fetchone()
+
+        conn.close()
+
+        if voter is None:
+            return jsonify({
+                "success": False,
+                "already_voted": False,
+                "msg": "Voter not found"
+            })
+
+        return jsonify({
+            "success": True,
+            "already_voted": voter[0] == 1
+        })
+
+    except Exception as e:
+
+        print("Vote status check error:", e)
+
+        return jsonify({
+            "success": False,
+            "already_voted": False,
+            "msg": str(e)
+        })
 
 
 def collect_embedding(embedding, embeddings):

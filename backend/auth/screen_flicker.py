@@ -28,7 +28,7 @@ class ScreenFlickerDetector:
 
         self.history.append(brightness)
 
-        if len(self.history) < 20:
+        if len(self.history) < 15:
             return None, "ANALYZING SCREEN"
 
         values = np.array(self.history)

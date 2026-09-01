@@ -81,7 +81,7 @@ class LivenessDetector:
     # Ensemble
     real_score = max(real1, 0.8 * real1 + 0.2 * real2)
     spoof_score = min(spoof1, 0.8 * spoof1 + 0.2 * spoof2)
-
+    
     self.score_history.append(real_score)
     avg_score = np.mean(self.score_history)
     # Decision
