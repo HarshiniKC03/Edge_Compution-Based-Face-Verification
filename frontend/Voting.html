@@ -877,7 +877,7 @@ async function startCamera() {
 
 }
 let blinkDetectedShown = false;
-let frameDelay = 50;
+let frameDelay = 5;
 
 let verificationStopped = false;
 
@@ -901,8 +901,8 @@ async function sendFrame() {
         canvas.height
     );
 
-    const image = canvas.toDataURL("image/jpeg");
-
+    const image = canvas.toDataURL("image/jpeg", 0.70);
+    const requestStart = performance.now();
     const response = await fetch(
         "http://127.0.0.1:5000/process_frame",
         {
@@ -915,7 +915,7 @@ async function sendFrame() {
             })
         }
     );
-
+    const requestEnd = performance.now();
     const result = await response.json();
 
     console.log(result);
