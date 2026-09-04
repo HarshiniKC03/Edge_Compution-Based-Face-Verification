@@ -3,7 +3,8 @@ import numpy as np
 from collections import deque
 import os
 import sys
-import numpy as np
+import time
+
 ANTI_SPOOF_PATH = os.path.abspath(
     os.path.join(
         os.path.dirname(__file__),
@@ -18,9 +19,6 @@ if ANTI_SPOOF_PATH not in sys.path:
 
 from src.anti_spoof_predict import AntiSpoofPredict
 from config import REAL_THRESHOLD
-import os
-from collections import deque
-
 
 PROJECT_DIR = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "..", "..")
@@ -45,10 +43,10 @@ MODEL2_PATH = os.path.join(
 MODEL1_PATH = os.path.abspath(MODEL1_PATH)
 MODEL2_PATH = os.path.abspath(MODEL2_PATH)
 
+
 class LivenessDetector:
 
-  def __init__(self):
-
+    def __init__(self):
         print("Loading MiniFASNet...")
         self.real_frames = 0
         self.spoof_frames = 0
@@ -60,80 +58,76 @@ class LivenessDetector:
         self.score_history = deque(maxlen=3)
         print("MiniFASNet Loaded")
 
+    def check(self, face):
+        t0 = time.perf_counter()
+        try:
+            face = cv2.resize(face, (80, 80))
+        except Exception:
+            return False, 0.0
 
-  def check(self, face):
+        pred1 = self.model1.predict(face, model_path=None)
+        real1 = float(pred1[0][1])
+        spoof1 = float(pred1[0][0])
 
-    try:
-        face = cv2.resize(face, (80, 80))
-    except:
-        return False, 0.0
+        # Fast path if Model 1 has strong confidence
+        if real1 >= 0.96:
+            real_score = real1
+            spoof_score = spoof1
+        else:
+            pred2 = self.model2.predict(face, model_path=None)
+            real2 = float(pred2[0][1])
+            spoof2 = float(pred2[0][0])
 
-    pred1 = self.model1.predict(face, model_path=None)
-    pred2 = self.model2.predict(face, model_path=None)
+            # Weighted Ensemble
+            real_score = max(real1, 0.8 * real1 + 0.2 * real2)
+            spoof_score = min(spoof1, 0.8 * spoof1 + 0.2 * spoof2)
 
-    real1 = float(pred1[0][1])
-    spoof1 = float(pred1[0][0])
+        self.score_history.append(real_score)
+        avg_score = float(np.mean(self.score_history))
 
-    real2 = float(pred2[0][1])
-    spoof2 = float(pred2[0][0])
+        # Decision
+        if real1 >= 0.95 or avg_score >= 0.88:
+            self.real_frames += 1
+            self.spoof_frames = 0
+        elif spoof_score > real_score:
+            self.real_frames = 0
+            self.spoof_frames += 1
+        else:
+            # Uncertain frame
+            return None, avg_score
 
-    # Weighted Ensemble
-    # Ensemble
-    real_score = max(real1, 0.8 * real1 + 0.2 * real2)
-    spoof_score = min(spoof1, 0.8 * spoof1 + 0.2 * spoof2)
-    
-    self.score_history.append(real_score)
-    avg_score = np.mean(self.score_history)
-    # Decision
-    # Strong confidence from Model1
-    if real1 >= 0.95:
-     self.real_frames += 1
-     self.spoof_frames = 0
+        if self.real_frames >= 2:
+            return True, avg_score
 
-# Ensemble confidence
-    elif avg_score >= 0.88:
-     self.real_frames += 1
-     self.spoof_frames = 0
+        if self.spoof_frames >= 2:
+            return False, avg_score
 
-# Obvious spoof
-    elif spoof_score > real_score:
-     self.real_frames = 0
-     self.spoof_frames += 1
+        print(
+            f"[MINIFAS] Processing: "
+            f"{(time.perf_counter() - t0) * 1000:.2f} ms"
+        )
+        return None, avg_score
 
-# Uncertain frame (don't immediately reject)
-    else:
-     return None, avg_score
+    def check_single(self, face):
+        try:
+            face = cv2.resize(face, (80, 80))
+        except Exception:
+            return False, 0.0
 
-    if self.real_frames >= 2:
-        return True, avg_score
+        pred1 = self.model1.predict(face, model_path=None)
+        pred2 = self.model2.predict(face, model_path=None)
 
-    if self.spoof_frames >= 2:
-        return False, avg_score
+        real1 = float(pred1[0][1])
+        spoof1 = float(pred1[0][0])
+        real2 = float(pred2[0][1])
+        spoof2 = float(pred2[0][0])
 
-    return None, avg_score
-    
-  def check_single(self, face):
+        real_score = max(real1, 0.8 * real1 + 0.2 * real2)
+        spoof_score = min(spoof1, 0.8 * spoof1 + 0.2 * spoof2)
 
-    try:
-        face = cv2.resize(face, (80, 80))
-    except:
-        return False, 0.0
+        return real_score > spoof_score, real_score
 
-    pred1 = self.model1.predict(face, model_path=None)
-    pred2 = self.model2.predict(face, model_path=None)
-
-    real1 = float(pred1[0][1])
-    spoof1 = float(pred1[0][0])
-
-    real2 = float(pred2[0][1])
-    spoof2 = float(pred2[0][0])
-
-    real_score = max(real1, 0.8 * real1 + 0.2 * real2)
-    spoof_score = min(spoof1, 0.8 * spoof1 + 0.2 * spoof2)
-
-    return real_score > spoof_score, real_score
-  
-  def reset(self):
+    def reset(self):
         self.real_frames = 0
         self.spoof_frames = 0
         self.score_history.clear()

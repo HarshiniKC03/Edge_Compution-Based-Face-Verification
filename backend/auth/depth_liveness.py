@@ -8,12 +8,7 @@ mp_face_mesh = mp.solutions.face_mesh
 class DepthLiveness:
 
     def __init__(self):
-        self.face_mesh = mp_face_mesh.FaceMesh(
-            max_num_faces=1,
-            refine_landmarks=True,
-            min_detection_confidence=0.5,
-            min_tracking_confidence=0.5
-        )
+        self._face_mesh = None
 
         # Stable facial landmarks
         self.landmark_ids = [
@@ -30,23 +25,33 @@ class DepthLiveness:
             454   # Right cheek
         ]
 
-    def check(self, frame):
+    @property
+    def face_mesh(self):
+        if self._face_mesh is None:
+            self._face_mesh = mp_face_mesh.FaceMesh(
+                max_num_faces=1,
+                refine_landmarks=False,
+                min_detection_confidence=0.5,
+                min_tracking_confidence=0.5
+            )
+        return self._face_mesh
 
-        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        results = self.face_mesh.process(rgb)
+    def check(self, frame=None, landmarks=None):
+        if landmarks is not None:
+            depths = [landmarks[idx].z for idx in self.landmark_ids]
+        elif frame is not None:
+            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            results = self.face_mesh.process(rgb)
 
-        if not results.multi_face_landmarks:
+            if not results.multi_face_landmarks:
+                return False, "NO FACE"
+
+            face = results.multi_face_landmarks[0]
+            depths = [face.landmark[idx].z for idx in self.landmark_ids]
+        else:
             return False, "NO FACE"
 
-        face = results.multi_face_landmarks[0]
-
-        depths = []
-
-        for idx in self.landmark_ids:
-            depths.append(face.landmark[idx].z)
-
-        depth_variation = np.std(depths)
-
+        depth_variation = float(np.std(depths))
         print(f"Depth Variation: {depth_variation:.5f}")
 
         # Threshold (tune experimentally)
